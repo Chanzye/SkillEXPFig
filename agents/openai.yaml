@@ -1,0 +1,4 @@
+interface:
+  display_name: "科研数据图表与论文绘图"
+  short_description: "从实验数据自由构图，深化几何关系，按论文实宽精修配色、文字与线型"
+  default_prompt: "用 $paper-method-figures 从实验数据自由构图，把主要发现和关键细节画进同一个结构，核对无字稿后按论文实宽精修并附源码、数据和图注。"

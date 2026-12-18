@@ -1,0 +1,83 @@
+Distribution note for SkillEXPFig
+
+The inventory below describes an earlier resource collection. This repository
+does not include references/upstream/ or assets/resource_library.json.
+The earlier inventory is retained for attribution and provenance. The
+Matplotlib notices are in references/licenses/matplotlib-copyright.txt.
+
+Third-party resource notices — paper-method-figures
+Resource union assembled from the user's 2026-12-11 download snapshots.
+
+The source files below are bundled as reference material, not as active skill
+instructions or verified runtime implementations. Except for renaming each
+bundled SKILL.md to SOURCE_SKILL.md, their paths below the selected skill
+directory and file bytes are unchanged. No third-party scripts were executed.
+
+1. K-Dense-AI/scientific-agent-skills
+   https://github.com/K-Dense-AI/scientific-agent-skills
+   Commit: 06ce43d059369d7e1d7c3dad9f9df57c120f9368
+   Selected directories: skills/matplotlib, skills/seaborn,
+   skills/scientific-visualization (33 original files total).
+   Copyright (c) 2025 K-Dense Inc.
+   License: MIT.
+   Complete unchanged license: references/upstream/K-Dense-AI/LICENSE.md
+   Bundled under: references/upstream/K-Dense-AI/
+   Other skills from this repository are not included.
+
+2. Galaxy-Dawn/claude-scholar
+   https://github.com/Galaxy-Dawn/claude-scholar
+   Commit: a2d2c5f16fa0b2718974beeb81311ddb2ea191cb
+   Selected directory: skills/publication-chart-skill (23 original files).
+   Copyright (c) 2026 Gaorui Zhang
+   License: MIT.
+   Complete unchanged license: references/upstream/Galaxy-Dawn/LICENSE
+   Bundled under: references/upstream/Galaxy-Dawn/publication-chart-skill/
+   The separately distributed pubfig and pubtab packages are not included.
+
+3. atlassian-labs/data-visualization-skill
+   https://github.com/atlassian-labs/data-visualization-skill
+   Commit: d8afff42a2104ae112b05701ed8915522d11be72
+   Selected directory: skills/visualization (2 original files).
+   Copyright (c) 2026 Atlassian US., Inc.
+   License: Apache License, Version 2.0.
+   Complete unchanged license: references/upstream/atlassian-labs/LICENSE
+   Complete unchanged attribution: references/upstream/atlassian-labs/NOTICE
+   Bundled under: references/upstream/atlassian-labs/visualization/
+   The upstream NOTICE includes the Lupi palette from MoMAColors:
+   https://github.com/BlakeRMills/MoMAColors
+   Copyright (c) 2023 MoMAColors authors; MIT license.
+   This MIT attribution and permission notice are preserved in full in NOTICE.
+
+Metadata-only sources; no original text, script, template or other source
+content from either source below is redistributed in this resource library:
+
+4. databricks-industry-solutions/vital-skills
+   https://github.com/databricks-industry-solutions/vital-skills
+   Commit: 3e384291ed284c71f5d0daa3e84dfcd1a0f46b4c
+   Selected directory: skills/scientific-figures (7 file-index entries).
+   The downloaded DB license limits use to Databricks Services pursuant to
+   the applicable agreement. This bundle does not infer general redistribution
+   permission. Existing local snapshot and license paths are recorded only
+   as provenance in assets/resource_library.json.
+
+5. hybnrwk/data-figure-skills
+   https://github.com/hybnrwk/data-figure-skills
+   Commit: b4168610b42ad90fe8eb2a7b521100ea711ac8c5
+   Selected directory: repository root (21 file-index entries).
+   No LICENSE was found in the downloaded repository snapshot. No permission
+   to redistribute its source text, scripts or templates is inferred.
+
+All 86 original resource entries, SHA-256 hashes, original paths, current
+bundled paths where applicable, source URLs and local snapshot paths are
+recorded in assets/resource_library.json. The original download bundle and
+full repository archives remain unmodified outside this skill. Their presence
+on the local machine does not make them redistributed contents of this skill.
+
+Third-party names are used solely for source attribution. Inclusion is not
+endorsement, a claim of compatibility, or verification of scientific results.
+
+Additional colormap notices
+Matplotlib-distributed colormap definitions (including ColorBrewer schemes) are
+referenced by the palette registry. The complete distribution copyright/license
+text is preserved at references/licenses/matplotlib-copyright.txt.
+This license file does not bundle the Matplotlib library itself.
