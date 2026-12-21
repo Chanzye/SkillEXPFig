@@ -11,7 +11,7 @@ from matplotlib.ticker import MaxNLocator
 import numpy as np
 
 from ..collision import spread_row
-from ..geometry import assess_distribution, dist_from_axes
+from ..geometry import assess_distribution, dist_from_axes, resolve_figure_height
 from ..style import DASHES, GRID, INK, MUTED, PAPER, PaperStyle, blend, label_ink
 from .canvas import RenderResult, _clamp_anchors, _txt, editorial_canvas, fmt_signed
 
@@ -22,6 +22,7 @@ def draw_metric_matrix(
     series: Sequence[Mapping[str, Any]],
     style: PaperStyle,
     *,
+    aspect: str | None = None,
     height_in: float | None = None,
     focus_series: str | None = None,
     title: str | None = None,
@@ -45,7 +46,8 @@ def draw_metric_matrix(
     if focus_name not in s_map:
         raise ValueError(f"focus_series '{focus_name}' not in series")
 
-    h_in = float(height_in) if height_in is not None else max(3.60, 1.45 + 0.56 * n_r)
+    default_aspect = "1:1" if (n_r >= 6 or style.width_in < 4.5) else style.aspect
+    h_in, matched_aspect = resolve_figure_height(style.width_in, aspect=aspect, height_in=height_in, default_aspect=default_aspect)
 
     with mpl.rc_context(style.rc()):
         fig = plt.figure(figsize=(style.width_in, h_in))
@@ -105,14 +107,15 @@ def draw_metric_matrix(
             else:
                 ax.xaxis.set_major_locator(MaxNLocator(nbins=3, min_n_ticks=2))
 
-            row_tint = blend(c_focus, 0.042)
+            # Clean luminous white/pearl zebra bands (never colored wash that blends with markers!)
             prev_grp = None
             for ri, (y, r) in enumerate(zip(ys, rows)):
                 if ri % 2 == 0:
-                    ax.axhspan(y - 0.44, y + 0.44, facecolor=row_tint, edgecolor="none", zorder=0)
+                    band_col = to_rgba("#FFFFFF", 0.62) if style.is_tinted_plot else to_rgba(MUTED, 0.038)
+                    ax.axhspan(y - 0.44, y + 0.44, facecolor=band_col, edgecolor="none", zorder=0)
                 grp = r.get("group")
                 if prev_grp is not None and grp is not None and grp != prev_grp:
-                    ax.axhline(y + 0.5, color=GRID, linestyle=(0, (3, 3)), linewidth=0.85, zorder=1)
+                    ax.axhline(y + 0.5, color=style.divider_color, linestyle=(0, (3, 3)), linewidth=0.60, zorder=1)
                 prev_grp = grp
 
             anchors_c = []
@@ -122,7 +125,7 @@ def draw_metric_matrix(
                 vals_d = r["values"].get(m["key"], {})
                 pts_row = [float(vals_d[s["name"]]) for s in series if vals_d.get(s["name"]) is not None]
                 if len(pts_row) >= 2:
-                    ax.plot([min(pts_row), max(pts_row)], [y, y], color=GRID, linewidth=1.6, zorder=2)
+                    ax.plot([min(pts_row), max(pts_row)], [y, y], color=style.divider_color, linewidth=1.00, zorder=2)
 
                 fv = vals_d.get(focus_name)
                 peers = [float(vals_d[s["name"]]) for s in series if s["name"] != focus_name and vals_d.get(s["name"]) is not None]
@@ -131,12 +134,12 @@ def draw_metric_matrix(
                     best_peer = max(peers) if hb else min(peers)
                     is_lead = (fv_f >= best_peer) if hb else (fv_f <= best_peer)
                     span_c = c_focus if is_lead else style.colors[1]
-                    ax.plot([best_peer, fv_f], [y, y], color=to_rgba(span_c, 0.26),
-                            linewidth=4.4, solid_capstyle="round", zorder=2.6)
+                    ax.plot([best_peer, fv_f], [y, y], color=to_rgba(span_c, 0.24),
+                            linewidth=3.0, solid_capstyle="round", zorder=2.6)
                     ax.plot(
                         [best_peer, fv_f], [y, y],
                         color=c_focus if is_lead else blend(style.colors[1], 0.78),
-                        linewidth=1.9 if is_lead else 1.5, zorder=3,
+                        linewidth=1.25 if is_lead else 0.95, zorder=3,
                     )
                     hero_pts.append((fv_f, y))
 
@@ -171,6 +174,9 @@ def draw_metric_matrix(
                     spread_row(present, y_offsets, focus_name, px_per_x, row_h_pt, show_focus_values)
 
                 win_val = (max(pts_row) if hb else min(pts_row)) if pts_row else None
+                v_frac = ri / max(n_r - 1, 1)
+                base_row_bg = style.surface_color_at(0.5, v_frac)
+                row_bg = (blend("#FFFFFF", 0.62, base_row_bg) if style.is_tinted_plot else blend(MUTED, 0.038, base_row_bg)) if (ri % 2 == 0) else base_row_bg
                 for s, v in present:
                     is_f = s["name"] == focus_name
                     mk = s.get("marker", "o" if is_f else "s")
@@ -179,21 +185,20 @@ def draw_metric_matrix(
                     yy = y + y_offsets[s["name"]]
                     ax.scatter(
                         [v], [yy], s=28 if is_f else 16, marker=mk,
-                        facecolor=PAPER if hollow else col,
-                        edgecolor=col if hollow else PAPER,
-                        linewidth=1.1 if hollow else 0.5,
+                        facecolor=row_bg if hollow else col,
+                        edgecolor=col if hollow else style.seam_color,
+                        linewidth=0.85 if hollow else 0.45,
                         zorder=6 if is_f else 4,
                     )
                     artist = ax.collections[-1]
                     artist._pmf_id = f"{r.get('id', r['label'])}|{m['key']}|{s['name']}"
                     artist._pmf_lane = float(y)
                     if show_winner_halo and win_val is not None and v == win_val:
-                        style.winner_halo(ax, v, yy, color=col, size=80.0, lw=1.0, zorder=5.5)
+                        style.winner_halo(ax, v, yy, color=col, size=76.0, lw=0.78, zorder=5.5)
                     anchors_c.append((v, yy))
 
                 if show_focus_values and fv is not None:
                     fv_f = float(fv)
-                    row_bg = row_tint if (ri % 2 == 0) else PAPER
                     # Compute exact point clearance above ANY marker near fv_f (including upward-dodged peers)
                     px_per_x = panel_w_pt / x_span_abs
                     lbl_half_w = 0.5 * style.measure(format(fv_f, fmt), "tick", bold=True) + 4.0
@@ -209,13 +214,13 @@ def draw_metric_matrix(
                     ax.annotate(
                         format(fv_f, fmt), xy=(fv_f, y), xytext=(0, lbl_dy),
                         textcoords="offset points", ha="center", va="bottom",
-                        bbox=dict(facecolor=row_bg, edgecolor="none", pad=0.4),
-                        zorder=8, **_txt(style, "tick", color=c_focus, bold=True),
+                        bbox=dict(facecolor=row_bg, edgecolor="none", pad=0.4, alpha=0.88),
+                        zorder=8, **_txt(style, "tick", color=c_focus, on=row_bg, bold=True),
                     )
 
             if (not show_focus_values) and len(hero_pts) >= 2:
                 ax.plot([p[0] for p in hero_pts], [p[1] for p in hero_pts],
-                        color=blend(c_focus, 0.55), linestyle=":", linewidth=1.0, zorder=2.5)
+                        color=blend(c_focus, 0.55), linestyle=":", linewidth=0.75, zorder=2.5)
 
             ax.set_yticks(ys)
             if ci == 0:
@@ -250,7 +255,7 @@ def draw_metric_matrix(
             fig=fig, axes=axes, archetype="metric_matrix",
             width_in=style.width_in, height_in=h_in,
             panels_dist=panels_dist,
-            meta={"n_rows": n_r, "n_metrics": n_c, "n_series": len(series)},
+            meta={"n_rows": n_r, "n_metrics": n_c, "n_series": len(series), "aspect": matched_aspect, "aspect_ratio": round(style.width_in / h_in, 4)},
         )
 
 
@@ -259,6 +264,7 @@ def draw_bump_ribbon(
     entities: Sequence[Mapping[str, Any]],
     style: PaperStyle,
     *,
+    aspect: str | None = None,
     height_in: float | None = None,
     title: str | None = None,
     right_note: str | None = None,
@@ -299,7 +305,8 @@ def draw_bump_ribbon(
                 rank = pos + 1
             competition[i, c_idx] = rank
 
-    h_in = float(height_in) if height_in is not None else max(3.45, 1.25 + 0.42 * n_ent)
+    default_aspect = "1:1" if (n_ent >= 7 or style.width_in < 4.5) else style.aspect
+    h_in, matched_aspect = resolve_figure_height(style.width_in, aspect=aspect, height_in=height_in, default_aspect=default_aspect)
     with mpl.rc_context(style.rc()):
         fig, ax = editorial_canvas(style, h_in, point_coords=True)
         W, H = style.width_in * 72.0, h_in * 72.0
@@ -329,23 +336,32 @@ def draw_bump_ribbon(
         pill_h = min(18.0, max(13.0, (ys_grid[0] - ys_grid[-1]) / max(n_ent - 1, 1) * 0.48))
 
         if title:
-            ax.text(10.0, H - 12.0, title, ha="left", va="center", **_txt(style, "panel"))
+            ax.text(10.0, H - 12.0, title, ha="left", va="center", **_txt(style, "panel", on=style.canvas_bg))
         if right_note:
-            ax.text(W - 10.0, H - (24.0 if stack_hdr else 12.0), right_note, ha="right", va="center", **_txt(style, "tick", color=MUTED))
+            ax.text(W - 10.0, H - (24.0 if stack_hdr else 12.0), right_note, ha="right", va="center",
+                    **_txt(style, "tick", color=MUTED, on=style.canvas_bg))
 
         hdr_base = H - top_margin + (pill_h * 0.5 + 8.5 if use_pills else 13.0)
+        plate_y0 = max(4.0, bot_margin - 12.0)
+        plate_top_cap = H - (34.0 if stack_hdr else (24.0 if (title or right_note) else 6.0))
+        plate_y1 = min(plate_top_cap, hdr_base + (22.0 if any(c.get("subtitle") for c in columns) else 12.0))
+        if plate_y1 > plate_y0 + 24.0:
+            style.stage_plate(ax, 4.0, plate_y0, W - 8.0, plate_y1 - plate_y0, radius=6.0)
+
         for c_idx, col in enumerate(columns):
             cx = xs[c_idx]
             h_main = ax.text(cx, hdr_base + (12.0 if col.get("subtitle") else 0.0), col["label"], ha="center", va="center",
-                             **_txt(style, "label", color=INK, bold=True))
+                             **_txt(style, "label", color=INK, on=style.plate_bg, bold=True))
             if col.get("subtitle"):
                 h_sub = ax.text(cx, hdr_base, col["subtitle"], ha="center", va="center",
-                                **_txt(style, "tick", color=MUTED))
+                                **_txt(style, "tick", color=MUTED, on=style.plate_bg))
                 gid = f"brcol_{c_idx}_{id(h_main)}"
                 h_main._pmf_pair_group = gid
                 h_sub._pmf_pair_group = gid
             if use_pills:
-                ax.plot([cx, cx], [bot_margin, H - top_margin], color=GRID, linestyle=":", lw=0.7, zorder=1)
+                ax.plot([cx, cx], [bot_margin, H - top_margin],
+                        color=style.grid_color if style.is_tinted_plot else style.divider_color,
+                        linestyle="-" if style.is_tinted_plot else ":", lw=0.65 if style.is_tinted_plot else 0.52, zorder=1)
 
         draw_order = sorted(range(n_ent), key=lambda i: (bool(entities[i].get("focus")), i))
         t = np.linspace(0.0, 1.0, 80)
@@ -355,7 +371,7 @@ def draw_bump_ribbon(
             ent = entities[i]
             is_focus = bool(ent.get("focus", False))
             col = ent.get("color") or style.colors[i % len(style.colors)]
-            lw = 2.4 if is_focus else 1.7
+            lw = 1.55 if is_focus else 1.05
             alpha = 0.92 if is_focus else 0.78
             z = 6 if is_focus else 3
             ls = ent.get("linestyle", "-" if is_focus else (DASHES[i % len(DASHES)] if use_pills else "-"))
@@ -373,7 +389,11 @@ def draw_bump_ribbon(
                 if x1 > x0:
                     xx = x0 + (x1 - x0) * t
                     yy = y0 + (y1 - y0) * s_curve
-                    ax.plot(xx, yy, color=PAPER, linewidth=lw + 2.6, zorder=z - 0.5, solid_capstyle="butt")
+                    u_mid = (0.5 * (x0 + x1) - 4.0) / max(W - 8.0, 1.0)
+                    v_mid = (plate_y1 - 0.5 * (y0 + y1)) / max(plate_y1 - plate_y0, 1.0)
+                    halo_col = style.surface_color_at(u_mid, v_mid, plate=True)
+                    halo_ln, = ax.plot(xx, yy, color=halo_col, linewidth=lw + 1.8, zorder=z - 0.5, solid_capstyle="butt")
+                    halo_ln._pmf_halo = True
                     ax.plot(xx, yy, color=col, linewidth=lw, linestyle=ls, alpha=alpha, zorder=z, solid_capstyle="butt")
 
             for c_idx in range(n_cols):
@@ -392,12 +412,12 @@ def draw_bump_ribbon(
                     ax.text(24.0, y, ent["name"], ha="left", va="center", zorder=8,
                             **_txt(style, "tick", color=col if is_focus else INK, bold=is_focus))
                 if use_pills:
-                    face = blend(col, 0.86) if is_focus else blend(col, 0.10)
+                    face = blend(col, 0.86, style.plate_bg) if is_focus else blend(col, 0.12, style.plate_bg)
                     txt_c = label_ink(PAPER if is_focus else INK, face)
                     ax.add_patch(FancyBboxPatch(
                         (cx - pill_w * 0.5, y - pill_h * 0.5), pill_w, pill_h,
                         boxstyle="round,pad=0.0,rounding_size=3.2",
-                        facecolor=face, edgecolor=col, linewidth=1.0, zorder=7,
+                        facecolor=face, edgecolor=col, linewidth=0.72, zorder=7,
                     ))
                     ax.text(cx, y, v_str, ha="center", va="center", zorder=9,
                             **_txt(style, "tick", color=txt_c, bold=is_focus, on=face))
@@ -405,10 +425,10 @@ def draw_bump_ribbon(
                     if c_idx == 0:
                         val_x = cx + (6.0 if has_markers else 12.0)
                         ax.text(val_x, y, v_str, ha="right", va="center", zorder=8,
-                                **_txt(style, "tick", color=col if is_focus else MUTED, bold=is_focus))
+                                **_txt(style, "tick", color=col if is_focus else MUTED, on=style.plate_bg, bold=is_focus))
                         if ent.get("marker"):
                             ax.scatter([cx + 13.0], [y], s=28, marker=ent["marker"],
-                                       facecolor=col, edgecolor=PAPER, linewidth=0.45, zorder=8)
+                                       facecolor=col, edgecolor=style.seam_color, linewidth=0.45, zorder=8)
                     else:
                         ax.text(cx - 22.0, y, code, ha="center", va="center", zorder=8,
                                 **_txt(style, "tick", color=col, bold=True))
@@ -421,10 +441,10 @@ def draw_bump_ribbon(
                 bx = xs[tb_col] + 22.0
                 y_hi, y_lo = ys_grid[r_start - 1] + 4.0, ys_grid[r_end - 1] - 4.0
                 ax.plot([bx - 3.5, bx, bx, bx - 3.5], [y_hi, y_hi, y_lo, y_lo],
-                        color=MUTED, linewidth=0.9, solid_capstyle="butt", zorder=6)
+                        color=MUTED, linewidth=0.68, solid_capstyle="butt", zorder=6)
 
         if legend_entries:
-            style.top_key(fig, legend_entries, y=0.065)
+            style.top_key(fig, legend_entries, y=max(0.04, 15.0 / H))
 
         frame_pt = (left_margin - 12.0, bot_margin, W - right_margin + 12.0, H - top_margin)
         d_rep = assess_distribution(_clamp_anchors(anchors, frame_pt), frame_pt, diameter_pt=6.0, axes="")
@@ -432,7 +452,7 @@ def draw_bump_ribbon(
             fig=fig, axes={"canvas": ax}, archetype="bump_ribbon",
             width_in=style.width_in, height_in=h_in,
             panels_dist={"ribbon": d_rep},
-            meta={"n_columns": n_cols, "n_entities": n_ent, "ranks": competition.tolist()},
+            meta={"n_columns": n_cols, "n_entities": n_ent, "ranks": competition.tolist(), "aspect": matched_aspect, "aspect_ratio": round(style.width_in / h_in, 4)},
         )
 
 
@@ -440,7 +460,8 @@ def draw_rank_arcs(
     items: Sequence[Mapping[str, Any]],
     style: PaperStyle,
     *,
-    height_in: float = 2.65,
+    aspect: str | None = None,
+    height_in: float | None = None,
     gain_color: str | None = None,
     loss_color: str | None = None,
     title: str | None = None,
@@ -459,9 +480,11 @@ def draw_rank_arcs(
                 raise ValueError("Rank must be a positive integer")
     n = max(max(int(it["start_rank"]), int(it["end_rank"])) for it in items)
 
+    default_aspect = "1:1" if style.width_in < 4.5 else style.aspect
+    h_in, matched_aspect = resolve_figure_height(style.width_in, aspect=aspect, height_in=height_in, default_aspect=default_aspect)
     with mpl.rc_context(style.rc()):
-        fig, ax = editorial_canvas(style, height_in, point_coords=True)
-        W, H = style.width_in * 72.0, height_in * 72.0
+        fig, ax = editorial_canvas(style, h_in, point_coords=True)
+        W, H = style.width_in * 72.0, h_in * 72.0
         top_pad = 30.0 if title else 24.0
         bot_pad = 16.0
         mid_y = bot_pad + (H - top_pad - bot_pad) * 0.50
@@ -472,11 +495,14 @@ def draw_rank_arcs(
         max_h = min(avail_up, avail_dn, 62.0)
 
         if title:
-            ax.text(12.0, H - 12.0, title, ha="left", va="center", **_txt(style, "panel"))
+            ax.text(12.0, H - 12.0, title, ha="left", va="center", **_txt(style, "panel", on=style.canvas_bg))
+
+        plate_y1 = H - (22.0 if title else 22.0)
+        style.stage_plate(ax, 6.0, 4.0, W - 12.0, max(28.0, plate_y1 - 4.0), radius=6.0)
 
         for r in range(1, n + 1):
             ax.text(xs[r - 1], mid_y, str(r), ha="center", va="center", zorder=6,
-                    **_txt(style, "label", color=INK, bold=True))
+                    **_txt(style, "label", color=INK, on=style.plate_bg, bold=True))
 
         anchors = []
         theta = np.linspace(0.0, np.pi, 80)
@@ -486,28 +512,28 @@ def draw_rank_arcs(
             x0, x1 = xs[s_r - 1], xs[e_r - 1]
             anchors.append((x1, mid_y))
             if delta == 0:
-                ax.text(x0, mid_y + 13.0, it["label"], ha="center", va="bottom", **_txt(style, "tick", color=MUTED))
+                ax.text(x0, mid_y + 13.0, it["label"], ha="center", va="bottom", **_txt(style, "tick", color=MUTED, on=style.plate_bg))
                 continue
             sign = 1.0 if delta > 0 else -1.0
             col = c_gain if delta > 0 else c_loss
             cx, rx = 0.5 * (x0 + x1), abs(x1 - x0) * 0.5
             ry = max_h * (abs(delta) / max_span) ** 0.78
             base_y = mid_y + sign * 9.0
-            ax.plot(cx + rx * np.cos(theta), base_y + sign * ry * np.sin(theta), color=col, linewidth=1.7, zorder=4)
-            ax.scatter([x0], [base_y], s=26, marker="o", facecolor=PAPER, edgecolor=col, linewidth=1.3, zorder=6)
-            ax.scatter([x1], [base_y], s=28, marker="o", facecolor=col, edgecolor=PAPER, linewidth=0.5, zorder=6)
+            ax.plot(cx + rx * np.cos(theta), base_y + sign * ry * np.sin(theta), color=col, linewidth=1.10, zorder=4)
+            ax.scatter([x0], [base_y], s=24, marker="o", facecolor=style.plate_bg, edgecolor=col, linewidth=0.88, zorder=6)
+            ax.scatter([x1], [base_y], s=26, marker="o", facecolor=col, edgecolor=style.seam_color, linewidth=0.45, zorder=6)
             ax.text(cx, base_y + sign * (ry + 7.0), f"{it['label']} {fmt_signed(delta, '.0f')}",
                     ha="center", va="bottom" if sign > 0 else "top", zorder=8,
-                    **_txt(style, "tick", color=col, bold=True))
+                    **_txt(style, "tick", color=col, on=style.plate_bg, bold=True))
 
-        ax.text(W - 10.0, H - 30.0 if title else H - 24.0, "Rank gain", ha="right", va="center", **_txt(style, "tick", color=c_gain))
-        ax.text(W - 10.0, 12.0, "Rank loss", ha="right", va="center", **_txt(style, "tick", color=c_loss))
+        ax.text(W - 14.0, plate_y1 - 10.0, "Rank gain", ha="right", va="center", **_txt(style, "tick", color=c_gain, on=style.plate_bg))
+        ax.text(W - 14.0, 12.0, "Rank loss", ha="right", va="center", **_txt(style, "tick", color=c_loss, on=style.plate_bg))
         from matplotlib.lines import Line2D
         leg_handles = [
-            Line2D([0], [0], linestyle="none", marker="o", markersize=5.2, markerfacecolor=PAPER,
-                   markeredgecolor=MUTED, markeredgewidth=1.35, label=start_label),
+            Line2D([0], [0], linestyle="none", marker="o", markersize=5.0, markerfacecolor=style.canvas_bg,
+                   markeredgecolor=MUTED, markeredgewidth=0.88, label=start_label),
             Line2D([0], [0], linestyle="none", marker="o", markersize=5.2, markerfacecolor=MUTED,
-                   markeredgecolor=PAPER, markeredgewidth=0.5, label=end_label),
+                   markeredgecolor=style.canvas_bg, markeredgewidth=0.5, label=end_label),
         ]
         fig.legend(
             handles=leg_handles, loc="upper right" if title else "upper center",
@@ -520,7 +546,7 @@ def draw_rank_arcs(
         d_rep = assess_distribution(_clamp_anchors(anchors, frame_pt), frame_pt, diameter_pt=6.0, axes="")
         return RenderResult(
             fig=fig, axes={"canvas": ax}, archetype="rank_arcs",
-            width_in=style.width_in, height_in=height_in,
+            width_in=style.width_in, height_in=h_in,
             panels_dist={"rank_arcs": d_rep},
-            meta={"n_items": len(items)},
+            meta={"n_items": len(items), "aspect": matched_aspect, "aspect_ratio": round(style.width_in / h_in, 4)},
         )

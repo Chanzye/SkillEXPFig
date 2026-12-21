@@ -11,7 +11,7 @@ import matplotlib as mpl
 import numpy as np
 
 from .audit import audit_matplotlib
-from .geometry import save_distribution
+from .geometry import check_aspect_ratio, save_distribution
 from .layout import fit_layout, inspect_print
 
 
@@ -93,6 +93,8 @@ def export_figure(
     avoid_collisions: bool = True,
     separate_symbols: bool = False,
     evidence=None,
+    caption=None,
+    captions_dir: str | Path | None = None,
     layout_options: Mapping[str, Any] | None = None,
     formats: Sequence[str] = ("pdf", "svg", "png"),
 ) -> dict[str, Any]:
@@ -125,16 +127,18 @@ def export_figure(
 
     from .evidence import check_inputs, seal
     records = check_inputs(evidence, fig, stem.parent)
-    # Always force Type 42 vector fonts regardless of caller rc_context scope!
+    # Always force Type 42 vector fonts and preserve exact figure substrate facecolor!
+    fig_fc = fig.get_facecolor()
     with mpl.rc_context({
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
         "svg.fonttype": "none",
         "savefig.bbox": None,
         "savefig.pad_inches": 0,
+        "savefig.facecolor": fig_fc,
     }):
         for ext, path in paths.items():
-            fig.savefig(path, format=ext, dpi=dpi, bbox_inches=None, pad_inches=0)
+            fig.savefig(path, format=ext, dpi=dpi, bbox_inches=None, pad_inches=0, facecolor=fig_fc)
 
     result: dict[str, Any] = {ext: verify_rendered_figure(path) for ext, path in paths.items()}
     result["data_status"] = seal(stem, paths.values(), records)
@@ -142,7 +146,26 @@ def export_figure(
     result["label_moves"] = moves
     result["outlined_pairs"] = rings
     result["physical_size_in"] = [float(fig.get_figwidth()), float(fig.get_figheight())]
+    ar_info = check_aspect_ratio(float(fig.get_figwidth()), float(fig.get_figheight()))
+    result["aspect"] = ar_info["matched_aspect"]
+    result["aspect_ratio"] = ar_info["actual_ratio"]
+    result["aspect_ok"] = ar_info["ok"]
     result["print_text"] = measure_print_text(fig, width_in)
+
+    if caption is not None:
+        from .captions import coerce_caption, write_caption
+        cap_obj = coerce_caption(caption, default_figure=stem.name)
+        cdir = Path(captions_dir) if captions_dir is not None else (
+            stem.parent.parent / "captions" if stem.parent.name in ("figures", "draft", "refined") else stem.parent / "captions"
+        )
+        cpaths = write_caption(cap_obj, cdir, strict=True)
+        result["caption"] = {
+            "status": "written",
+            "figure": cap_obj.figure,
+            "label": cap_obj.label,
+            "title": cap_obj.title,
+            "paths": {k: str(v) for k, v in cpaths.items()},
+        }
 
     if "svg" in paths:
         result["print_review"] = inspect_print(paths["svg"], width_in)
@@ -169,7 +192,7 @@ def export_figure(
     png_ok = result["png"]["ok"] if "png" in result else True
     svg_ok = result["svg"]["ok"] if "svg" in result else True
     err_hazards = [h for h in result["visual_hazards"] if h.get("severity") == "error"]
-    result["ok"] = bool(pdf_ok and png_ok and svg_ok and not err_hazards)
+    result["ok"] = bool(pdf_ok and png_ok and svg_ok and ar_info["ok"] and not err_hazards)
     result["ready_for_review"] = bool(result["ok"] and geometry_check
                                       and not result["visual_hazards"] and records
                                       and not result["geometry"].get("candidates"))

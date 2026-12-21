@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
 
+from .colorcard import render_color_card, render_extended_color_cards, render_surface_sheet
 from .hazards import scan_visual_hazards
 from .primitives import (
     draw_budget_frontier,
@@ -33,7 +34,7 @@ def _render_img(res, dpi: int = 200) -> Image.Image:
         plt.close(res.fig)
         raise RuntimeError(f"Reference sheet primitive '{res.archetype}' triggered hazard(s): {hz}")
     buf = BytesIO()
-    res.fig.savefig(buf, format="png", dpi=dpi, facecolor="white")
+    res.fig.savefig(buf, format="png", dpi=dpi, facecolor=res.fig.get_facecolor())
     plt.close(res.fig)
     buf.seek(0)
     return Image.open(buf).convert("RGB")
@@ -55,16 +56,15 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
     mpl.use("Agg")
     dest = out_dir or (SKILL_ROOT / "references" / "sheets")
     dest.mkdir(parents=True, exist_ok=True)
-    # Showcase BOTH top-venue publication presets across the 6 triads:
-    #   PaperStyle.modern(...)   -> Nature / DeepMind / Anthropic (Helvetica FreeSans + L-axis + outward ticks)
-    #   PaperStyle.academic(...) -> NeurIPS / ICLR / OSDI / CVPR  (STIXGeneral Serif + fine frame + inward ticks)
-    st_cob  = PaperStyle.modern(theme="cobalt_tangerine_graphite", width_in=6.875)
-    st_burg = PaperStyle.academic(theme="navy_rust_plum",          width_in=6.875)
-    st_ind  = PaperStyle.academic(theme="indigo_amber_rose",       width_in=6.875)
-    st_plum = PaperStyle.modern(theme="plum_coral_mist",           width_in=6.875)
-    st_obs  = PaperStyle.modern(theme="rosso_corsa",               width_in=6.875)
-    st_cer  = PaperStyle.academic(theme="prussian_ochre_brick",    width_in=6.875)
-    st_ame  = PaperStyle.modern(theme="indigo_amber_rose",         width_in=6.875)
+    # Unified default publication preset across all reference sheets:
+    #   PaperStyle.academic(...) -> NeurIPS / ICLR / ACL / OSDI / CVPR (STIXGeneral Serif + fine 0.72/0.48 pt frame)
+    st_cob  = PaperStyle.academic(theme="cobalt_tangerine_graphite", width_in=6.875)
+    st_burg = PaperStyle.academic(theme="navy_rust_plum",            width_in=6.875)
+    st_ind  = PaperStyle.academic(theme="indigo_amber_rose",         width_in=6.875)
+    st_plum = PaperStyle.academic(theme="plum_coral_mist",           width_in=6.875)
+    st_obs  = PaperStyle.academic(theme="rosso_corsa",               width_in=6.875)
+    st_cer  = PaperStyle.academic(theme="prussian_ochre_brick",      width_in=6.875)
+    st_ame  = PaperStyle.academic(theme="indigo_amber_rose",         width_in=6.875)
     written: list[str] = []
 
     # Sheet 1: metric_matrix + bump_ribbon (pill style) + rank_arcs
@@ -102,7 +102,7 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
     ]
     im_mm = _render_img(draw_metric_matrix(
         rows_mm, metrics_mm, series_mm, st_cob, focus_series="Ours",
-        title="(a) draw_metric_matrix · modern (cobalt_tangerine_graphite)", right_note="Right = better",
+        title="(a) draw_metric_matrix · academic (cobalt_tangerine_graphite)", right_note="Right = better",
     ))
     im_br = _render_img(draw_bump_ribbon(
         [
@@ -118,7 +118,7 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
             {"id": "D", "name": "VisualPRM",     "marker": "^", "values": [33.4, 74.8, 66.2, 0.0], "fmt_values": ["33.4k", "74.8%", "66.2%", "0"], "color": MUTED},
             {"id": "E", "name": "Base-Vote",     "marker": "D", "values": [38.0, 71.2, 62.5, 0.0], "fmt_values": ["38.0k", "71.2%", "62.5%", "0"], "color": MUTED},
         ],
-        st_burg, height_in=2.70, pill_style=False, tie_bracket=(3, 3, 5),
+        st_burg, aspect="2:1", pill_style=False, tie_bracket=(3, 3, 5),
         title="(b) draw_bump_ribbon · academic (navy_rust_plum)",
     ))
     im_ra = _render_img(draw_rank_arcs(
@@ -129,7 +129,7 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
             {"label": "M4", "start_rank": 4, "end_rank": 4},
             {"label": "M5", "start_rank": 5, "end_rank": 2},
         ],
-        st_ind, height_in=2.25, title="(c) draw_rank_arcs · academic (indigo_amber_rose)",
+        st_ind, aspect="2:1", title="(c) draw_rank_arcs · academic (indigo_amber_rose)",
     ))
     p1 = dest / "primitives_matrix_ribbon.png"
     _stack_vertical([im_mm, im_br, im_ra]).save(p1)
@@ -144,7 +144,7 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
             {"label": "Ours-Full  56.8", "sublabel": "22.0k tok · 310 ms", "x": 22.0, "y": 56.8, "highlight": True, "dx": 9, "dy": -9, "va": "top"},
             {"label": "HeavyPRM", "x": 33.4, "y": 48.4, "dx": -8, "ha": "right", "dy": 8, "va": "bottom", "leader": True},
         ],
-        st_ind, height_in=3.55,
+        st_ind, aspect="2:1",
         references=[{"label": "Pass@1", "y": 46.2}],
         span_bracket=(11.2, 33.4, "3.0× cheaper"),
         pareto_zone=(18.5, 53.1, 26.0, 5.0),
@@ -157,14 +157,14 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
         ["N=4", "N=8", "N=16", "N=20", "N=32"],
         [836, 992, 1010, 1073, 1045],
         [0, 0, 15, 30, 22],
-        st_obs, height_in=3.25, top_mode="bar", top_fmt=",.0f",
+        st_obs, aspect="2:1", top_mode="bar", top_fmt=",.0f",
         top_totals=[1450, 1450, 1431, 1431, 1431],
         top_label="Retained / Pool", bottom_label="Novel matches",
         groups=[
             {"start": 0, "end": 1, "label": "Tree pool", "sublabel": "1,450 avail."},
             {"start": 2, "end": 4, "label": "Adaptive pool", "sublabel": "1,431 avail.", "color": st_obs.colors[0]},
         ],
-        title="(b) draw_dual_track · modern (rosso_corsa)",
+        title="(b) draw_dual_track · academic (rosso_corsa)",
     ))
     p2 = dest / "primitives_frontier_dual.png"
     _stack_vertical([im_bf, im_dt]).save(p2)
@@ -172,8 +172,8 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
 
     # Sheet 3: nested_zoom side-by-side 3-tier cascade (plum_coral_mist) + marimekko (prussian_ochre_brick)
     im_nz = _render_img(draw_nested_zoom(
-        style=st_plum, height_in=3.10,
-        title="(a) draw_nested_zoom · modern (plum_coral_mist)",
+        style=st_plum, aspect="2:1",
+        title="(a) draw_nested_zoom · academic (plum_coral_mist)",
         panels=[
             {
                 "header": "Model A (8B)", "subheader": "5,101 questions",
@@ -220,10 +220,10 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
             {"label": "2-3/8", "n": 508, "rate": 52.6, "count_label": "52.6%"},
             {"label": "4-8/8", "n": 1842, "rate": 90.0, "count_label": "90.0%"},
         ],
-        st_cer, height_in=2.85,
+        st_cer, aspect="2:1",
         series_overlays=[
-            {"label": "Ours", "values": [None, 25.2, 52.6, 90.0], "color": st_cer.colors[0]},
-            {"label": "Baseline", "values": [None, 15.0, 41.1, 89.6], "color": st_cer.colors[1]},
+            {"label": "Ours", "values": [None, 25.2, 52.6, 90.0], "color": st_cer.colors[0], "marker": "o"},
+            {"label": "Baseline", "values": [None, 15.0, 41.1, 83.4], "color": st_cer.colors[1], "marker": "s"},
         ],
         y_label="Selection (%)", title="(b) draw_marimekko · academic (prussian_ochre_brick)",
     ))
@@ -237,7 +237,7 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
             {"label": "Dataset A", "sublabel": "n = 4,096", "start": 55.7, "end": 93.0, "anchor": 67.4},
             {"label": "Dataset B", "sublabel": "n = 308", "start": 95.8, "end": 94.5, "anchor": 97.7},
         ],
-        st_burg, height_in=2.55, anchor_label="External ref.", title="(a) draw_editorial_slope · academic (navy_rust_plum)",
+        st_burg, aspect="2:1", anchor_label="External ref.", title="(a) draw_editorial_slope · academic (navy_rust_plum)",
     ))
     im_ss = _render_img(draw_shift_span(
         [
@@ -245,7 +245,7 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
             {"label": "Baseline B", "start": 14.8, "end": 46.5, "extra": 78.2},
             {"label": "Ours", "start": 3.0, "end": 5.1, "extra": 1.2, "focus": True},
         ],
-        st_obs, height_in=2.55, extra_label="Exception metric", title="(b) draw_shift_span · modern (rosso_corsa)",
+        st_obs, aspect="2:1", extra_label="Exception metric", title="(b) draw_shift_span · academic (rosso_corsa)",
     ))
     im_ef = _render_img(draw_exchange_flow(
         [
@@ -254,8 +254,8 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
             {"title": "Stage 2: 8B → 32B", "left_label": "8B", "right_label": "32B",
              "retained": 154, "lost": 42, "gained": 120, "failed_twice": 798},
         ],
-        st_ame, height_in=4.55,
-        title="(c) draw_exchange_flow · modern (indigo_amber_rose)",
+        st_ame, aspect="1:1",
+        title="(c) draw_exchange_flow · academic (indigo_amber_rose)",
         right_note="N = 1,114 matched",
         subgroup_title="Breakdown by backbone × benchmark",
         subgroup_labels=("Stage 1 fixed", "Stage 2 fixed"),
@@ -296,7 +296,7 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
                 {"code": "C", "low": -4.6, "estimate": -3.0, "high": -1.4, "color": st_plum.colors[1], "strong": True, "callout": "−3.0"},
             ]},
         ],
-        st_plum, height_in=3.85, vmin=-5.5, vmax=8.5, ticks=(-3.0, 0.0, 3.0, 6.0),
+        st_plum, aspect="2:1", vmin=-5.5, vmax=8.5, ticks=(-3.0, 0.0, 3.0, 6.0),
         semicircle=True, center_value="5 / 12", center_subtitle="95% CIs excl. 0",
         metric_label="Δ EM (pp)", side_labels=("Model A search", "Model B search"),
         legend_entries=[
@@ -312,10 +312,37 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
             {"label": "Baseline", "samples": rng.normal(320, 48, 45)},
             {"label": "Ours", "samples": rng.normal(190, 32, 45)},
         ],
-        st_cob, mode="raincloud", height_in=2.45, x_label="Latency (ms)",
-        title="(b) draw_distribution_stack · modern (cobalt_tangerine_graphite)",
+        st_cob, mode="raincloud", aspect="2:1", x_label="Latency (ms)",
+        title="(b) draw_distribution_stack · academic (cobalt_tangerine_graphite)",
     ))
     p5 = dest / "primitives_uncertainty.png"
     _stack_vertical([im_ri, im_ds]).save(p5)
     written.append(str(p5))
+
+    # Sheet 6: Visual Color Cards reference sheet — 6 Classic Zero-Green Triads (strict 1:1)
+    p6 = dest / "color_cards.png"
+    res_cc = render_color_card(None, width_in=6.875, aspect="1:1", out_path=p6, dpi=220)
+    hz_cc = [h for h in scan_visual_hazards(res_cc.fig, target_width_in=res_cc.width_in) if h.get("severity") == "error"]
+    plt.close(res_cc.fig)
+    if hz_cc:
+        raise RuntimeError(f"Color card reference sheet triggered hazard(s): {hz_cc}")
+    written.append(str(p6))
+
+    # Sheet 7: Extended 10-12 Color Low-Saturation & Editorial Color Cards (strict 1:1)
+    p7 = dest / "color_cards_extended.png"
+    res_ec = render_extended_color_cards(None, width_in=9.0, aspect="1:1", out_path=p7, dpi=240)
+    hz_ec = [h for h in scan_visual_hazards(res_ec.fig, target_width_in=res_ec.width_in) if h.get("severity") == "error"]
+    plt.close(res_ec.fig)
+    if hz_ec:
+        raise RuntimeError(f"Extended 10+ color card sheet triggered hazard(s): {hz_ec}")
+    written.append(str(p7))
+
+    # Sheet 8: Curated Publication Surfaces reference sheet (strict 1:1)
+    p8 = dest / "surfaces.png"
+    res_sf = render_surface_sheet(None, width_in=6.875, aspect="1:1", out_path=p8, dpi=220)
+    hz_sf = [h for h in scan_visual_hazards(res_sf.fig, target_width_in=res_sf.width_in) if h.get("severity") == "error"]
+    plt.close(res_sf.fig)
+    if hz_sf:
+        raise RuntimeError(f"Surface reference sheet triggered hazard(s): {hz_sf}")
+    written.append(str(p8))
     return written

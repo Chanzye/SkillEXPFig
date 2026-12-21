@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon, Rectangle
 import numpy as np
 
-from ..geometry import assess_distribution, dist_from_axes
+from ..geometry import assess_distribution, dist_from_axes, resolve_figure_height
 from ..style import GLASS, INK, MUTED, PAPER, PaperStyle, blend, label_ink
 from .canvas import RenderResult, _clamp_anchors, _txt, editorial_canvas
 
@@ -19,7 +19,8 @@ def _draw_cascade_column(ax, style: PaperStyle, x_left: float, col_w: float,
                          header: str | None = None, subheader: str | None = None) -> list[tuple[float, float]]:
     """Render a 2- or 3-tier cascading zoom stack inside [x_left, x_left + col_w] x [bot_y, top_y]."""
     n_lv = len(levels)
-    bar_h = 22.0 if n_lv >= 3 else 26.0
+    avail_span = max(top_y - bot_y, 60.0)
+    bar_h = min(22.0, max(16.0, avail_span / (n_lv * 2.5))) if n_lv >= 3 else min(26.0, max(18.0, avail_span / 3.2))
     anchors: list[tuple[float, float]] = []
     h_art = s_art = None
     if header:
@@ -50,14 +51,14 @@ def _draw_cascade_column(ax, style: PaperStyle, x_left: float, col_w: float,
             is_last = (lv_i == n_lv - 1)
             base_c = part.get("color") or (style.colors[0] if is_foc else (style.colors[0] if is_last and idx == 0 else MUTED))
             alpha_v = float(part.get("alpha", GLASS["hero"] if (is_foc or (is_last and part.get("color"))) else GLASS["soft"]))
-            comp_bg = blend(base_c, alpha_v)
+            comp_bg = blend(base_c, alpha_v, style.plate_bg)
             if is_foc:
                 f_span = (x, x + w, base_c)
             ax.add_patch(Rectangle(
                 (x, y), w, bar_h,
                 facecolor=to_rgba(base_c, alpha_v),
-                edgecolor=PAPER,
-                linewidth=1.1, zorder=4,
+                edgecolor=style.seam_color,
+                linewidth=0.75, zorder=4,
             ))
             anchors.append((x + 0.5 * w, y + 0.5 * bar_h))
             lbl, pct = part["label"], 100.0 * val / tot
@@ -77,7 +78,7 @@ def _draw_cascade_column(ax, style: PaperStyle, x_left: float, col_w: float,
                     cx_seg = x + 0.5 * w
                     # Spread crowded bottom labels slightly horizontally across slots
                     slot_x = x_left + (idx + 0.5) * (col_w / max(len(parts), 1)) if len(parts) <= 4 else cx_seg
-                    ax.plot([cx_seg, slot_x], [y - 1.0, y - 9.0], color=MUTED, lw=0.75, zorder=5)
+                    ax.plot([cx_seg, slot_x], [y - 1.0, y - 9.0], color=MUTED, lw=0.55, zorder=5)
                     t_lbl = ax.text(slot_x, y - 12.0, lbl, ha="center", va="top", zorder=6,
                                     **_txt(style, "tick", color=MUTED, bold=False))
                     cnt_s = part.get("count_str") or f"{int(round(val)):,}"
@@ -95,8 +96,8 @@ def _draw_cascade_column(ax, style: PaperStyle, x_left: float, col_w: float,
             [(fx0, y_hi), (fx1, y_hi), (x_left + col_w, y_lo), (x_left, y_lo)],
             closed=True, facecolor=to_rgba(fcol, 0.095), edgecolor="none", zorder=1,
         ))
-        ax.plot([fx0, x_left], [y_hi, y_lo], color=to_rgba(fcol, 0.55), linewidth=0.85, zorder=2)
-        ax.plot([fx1, x_left + col_w], [y_hi, y_lo], color=to_rgba(fcol, 0.55), linewidth=0.85, zorder=2)
+        ax.plot([fx0, x_left], [y_hi, y_lo], color=to_rgba(fcol, 0.55), linewidth=0.62, zorder=2)
+        ax.plot([fx1, x_left + col_w], [y_hi, y_lo], color=to_rgba(fcol, 0.55), linewidth=0.62, zorder=2)
         conn = levels[lv_i].get("connector_label")
         if conn:
             mid_f = 0.5 * (fx0 + fx1)
@@ -115,7 +116,8 @@ def draw_nested_zoom(
     child_parts: Sequence[Mapping[str, Any]] | None = None,
     style: PaperStyle | None = None,
     *,
-    height_in: float = 2.65,
+    aspect: str | None = None,
+    height_in: float | None = None,
     parent_title: str = "All observations (100%)",
     child_title: str = "Magnified subset (100% of highlighted group)",
     title: str | None = None,
@@ -129,9 +131,10 @@ def draw_nested_zoom(
     """
     if style is None:
         raise ValueError("style is required")
+    default_aspect = "1:1" if style.width_in < 4.5 else style.aspect
+    h_in, matched_aspect = resolve_figure_height(style.width_in, aspect=aspect, height_in=height_in, default_aspect=default_aspect)
     if panels:
         with mpl.rc_context(style.rc()):
-            h_in = max(height_in, 3.25 if any(len(p["levels"]) >= 3 for p in panels) else 2.85)
             fig, ax = editorial_canvas(style, h_in, point_coords=True)
             W, H = style.width_in * 72.0, h_in * 72.0
             pad_x, gap_x = 12.0, 22.0
@@ -141,11 +144,18 @@ def draw_nested_zoom(
                 ax.text(pad_x, H - 12.0, title, ha="left", va="center", **_txt(style, "panel"))
                 if subtitle:
                     ax.text(W - pad_x, H - 12.0, subtitle, ha="right", va="center", **_txt(style, "tick", color=MUTED))
-            top_y = H - (76.0 if title else 46.0)
-            bot_y = 38.0
+            top_y = H - (76.0 if title else 58.0)
+            bot_y = 36.0
             all_anchors: list[tuple[float, float]] = []
             for pi, pnl in enumerate(panels):
                 xl = pad_x + pi * (col_w + gap_x)
+                n_lv = len(pnl["levels"])
+                avail_sp = max(top_y - bot_y, 60.0)
+                bh_est = min(22.0, max(16.0, avail_sp / (n_lv * 2.5))) if n_lv >= 3 else min(26.0, max(18.0, avail_sp / 3.2))
+                has_hdr_p = bool(pnl.get("header"))
+                has_sub_p = bool(pnl.get("subheader"))
+                plate_top = min(H - (22.0 if title else 4.0), top_y + bh_est + (32.0 if has_sub_p else (22.0 if has_hdr_p else 8.0)))
+                style.stage_plate(ax, xl - 6.0, 4.0, col_w + 12.0, max(28.0, plate_top - 4.0), radius=6.0)
                 all_anchors.extend(_draw_cascade_column(
                     ax, style, xl, col_w, top_y, bot_y, pnl["levels"],
                     header=pnl.get("header"), subheader=pnl.get("subheader"),
@@ -156,7 +166,7 @@ def draw_nested_zoom(
                 fig=fig, axes={"canvas": ax}, archetype="nested_zoom",
                 width_in=style.width_in, height_in=h_in,
                 panels_dist={"nested": d_rep},
-                meta={"n_panels": n_p},
+                meta={"n_panels": n_p, "aspect": matched_aspect, "aspect_ratio": round(style.width_in / h_in, 4)},
             )
 
     if not parent_parts or not child_parts:
@@ -169,18 +179,20 @@ def draw_nested_zoom(
         raise ValueError("Values must be nonnegative with positive totals")
 
     with mpl.rc_context(style.rc()):
-        fig, ax = editorial_canvas(style, height_in, point_coords=True)
-        W, H = style.width_in * 72.0, height_in * 72.0
+        fig, ax = editorial_canvas(style, h_in, point_coords=True)
+        W, H = style.width_in * 72.0, h_in * 72.0
         pad_x, bar_h = 12.0, 26.0
         bar_w = W - 2 * pad_x
         top_y = H - (46.0 if title else 24.0) - bar_h
         bot_y = 32.0
 
         if title:
-            ax.text(pad_x, H - 14.0, title, ha="left", va="center", **_txt(style, "panel"))
+            ax.text(pad_x, H - 14.0, title, ha="left", va="center", **_txt(style, "panel", on=style.canvas_bg))
             if subtitle:
-                ax.text(W - pad_x, H - 14.0, subtitle, ha="right", va="center", **_txt(style, "tick", color=MUTED))
-        ax.text(pad_x, top_y + bar_h + 10.0, parent_title, ha="left", va="center", **_txt(style, "tick", color=MUTED))
+                ax.text(W - pad_x, H - 14.0, subtitle, ha="right", va="center", **_txt(style, "tick", color=MUTED, on=style.canvas_bg))
+        plate_top = min(H - (24.0 if title else 4.0), top_y + bar_h + 20.0)
+        style.stage_plate(ax, pad_x - 6.0, 4.0, bar_w + 12.0, max(28.0, plate_top - 4.0), radius=6.0)
+        ax.text(pad_x, top_y + bar_h + 10.0, parent_title, ha="left", va="center", **_txt(style, "tick", color=MUTED, on=style.plate_bg))
 
         p_total = sum(p_vals)
         x = pad_x
@@ -191,14 +203,14 @@ def draw_nested_zoom(
             base_c = part.get("color") or (style.colors[0] if idx == focus_index else MUTED)
             is_foc = idx == focus_index
             alpha_p = GLASS["hero"] if is_foc else GLASS["soft"]
-            comp_bg = blend(base_c, alpha_p)
+            comp_bg = blend(base_c, alpha_p, style.plate_bg)
             if is_foc:
                 focus_span, focus_col = (x, x + w), base_c
             ax.add_patch(Rectangle(
                 (x, top_y), w, bar_h,
                 facecolor=to_rgba(base_c, alpha_p),
-                edgecolor=PAPER,
-                linewidth=1.1, zorder=4,
+                edgecolor=style.seam_color,
+                linewidth=0.75, zorder=4,
             ))
             anchors.append((x + 0.5 * w, top_y + 0.5 * bar_h))
             lbl, pct = part["label"], 100.0 * val / p_total
@@ -217,8 +229,8 @@ def draw_nested_zoom(
             [(fx0, top_y), (fx1, top_y), (pad_x + bar_w, bot_y + bar_h), (pad_x, bot_y + bar_h)],
             closed=True, facecolor=to_rgba(focus_col, 0.10), edgecolor="none", zorder=1,
         ))
-        ax.plot([fx0, pad_x], [top_y, bot_y + bar_h], color=to_rgba(focus_col, 0.55), linewidth=0.9, zorder=2)
-        ax.plot([fx1, pad_x + bar_w], [top_y, bot_y + bar_h], color=to_rgba(focus_col, 0.55), linewidth=0.9, zorder=2)
+        ax.plot([fx0, pad_x], [top_y, bot_y + bar_h], color=to_rgba(focus_col, 0.55), linewidth=0.65, zorder=2)
+        ax.plot([fx1, pad_x + bar_w], [top_y, bot_y + bar_h], color=to_rgba(focus_col, 0.55), linewidth=0.65, zorder=2)
 
         mid_y = 0.5 * (top_y + bot_y + bar_h)
         trap_h = max(top_y - (bot_y + bar_h), 1.0)
@@ -252,10 +264,10 @@ def draw_nested_zoom(
             w = bar_w * (val / c_total)
             base_c = part.get("color") or focus_col
             alpha_c = GLASS["hero"] if part.get("color") else max(GLASS["soft"], GLASS["hero"] - 0.18 * idx)
-            comp_bg = blend(base_c, alpha_c)
+            comp_bg = blend(base_c, alpha_c, style.plate_bg)
             ax.add_patch(Rectangle(
                 (x, bot_y), w, bar_h,
-                facecolor=to_rgba(base_c, alpha_c), edgecolor=PAPER, linewidth=1.4, zorder=4,
+                facecolor=to_rgba(base_c, alpha_c), edgecolor=style.seam_color, linewidth=0.90, zorder=4,
             ))
             anchors.append((x + 0.5 * w, bot_y + 0.5 * bar_h))
             lbl, pct = part["label"], 100.0 * val / c_total
@@ -275,9 +287,9 @@ def draw_nested_zoom(
         d_rep = assess_distribution(_clamp_anchors(anchors, frame_pt), frame_pt, diameter_pt=8.0, axes="")
         return RenderResult(
             fig=fig, axes={"canvas": ax}, archetype="nested_zoom",
-            width_in=style.width_in, height_in=height_in,
+            width_in=style.width_in, height_in=h_in,
             panels_dist={"nested": d_rep},
-            meta={"parent_total": p_total, "child_total": c_total, "focus_index": focus_index},
+            meta={"parent_total": p_total, "child_total": c_total, "focus_index": focus_index, "aspect": matched_aspect, "aspect_ratio": round(style.width_in / h_in, 4)},
         )
 
 
@@ -285,7 +297,8 @@ def draw_marimekko(
     buckets: Sequence[Mapping[str, Any]],
     style: PaperStyle,
     *,
-    height_in: float = 3.15,
+    aspect: str | None = None,
+    height_in: float | None = None,
     y_label: str = "Rate (%)",
     x_label: str = "Width proportional to bucket size n",
     title: str | None = None,
@@ -310,9 +323,11 @@ def draw_marimekko(
     if any(r < 0 or not np.isfinite(r) for r in rates):
         raise ValueError("Rates must be nonnegative (true-zero height)")
 
+    default_aspect = "1:1" if style.width_in < 4.5 else style.aspect
+    h_in, matched_aspect = resolve_figure_height(style.width_in, aspect=aspect, height_in=height_in, default_aspect=default_aspect)
     with mpl.rc_context(style.rc()):
-        fig = plt.figure(figsize=(style.width_in, height_in))
-        h_pt = height_in * 72.0
+        fig = plt.figure(figsize=(style.width_in, h_in))
+        h_pt = h_in * 72.0
         top_m = 46 if (title or series_overlays or right_note) else 26
         boxes = style.panels(h_pt, columns=(1.0,), rows=(1.0,), margins=(38, 42, 14, top_m), gap=(12, 12))
         ax = fig.add_axes(boxes[0])
@@ -345,10 +360,10 @@ def draw_marimekko(
                 (x0, 0.0), n, r,
                 facecolor=to_rgba(base_c, alpha_m),
                 edgecolor=PAPER,
-                linewidth=0.95, hatch="//" if is_excl else "", zorder=3,
+                linewidth=0.65, hatch="//" if is_excl else "", zorder=3,
             ))
             if not is_excl and r > 0:
-                ax.plot([x0, x0 + n], [r, r], color=to_rgba(base_c, 0.85), linewidth=1.15, zorder=3.5)
+                ax.plot([x0, x0 + n], [r, r], color=to_rgba(base_c, 0.85), linewidth=0.80, zorder=3.5)
             anchors_data.append((x0 + 0.5 * n, r))
             cnt_lbl = b.get("count_label")
             if cnt_lbl and not is_excl:
@@ -363,23 +378,30 @@ def draw_marimekko(
                 ha_lbl = "right" if (rises_r and not rises_l) else ("left" if (rises_l and not rises_r) else "center")
                 dx_pt = -4.0 if ha_lbl == "right" else (4.0 if ha_lbl == "left" else 0.0)
                 dy_pt = 9.0 if (rises_r or rises_l) else 6.5
+                u_lbl = max(0.0, min(1.0, xc / max(total_n, 1e-6)))
+                v_lbl = max(0.0, min(1.0, 1.0 - top_mark / max(y_top, 1e-6)))
+                cnt_bg = style.surface_color_at(u_lbl, v_lbl)
                 ax.annotate(
                     cnt_lbl, xy=(xc, top_mark), xytext=(dx_pt, dy_pt), textcoords="offset points",
                     ha=ha_lbl, va="bottom",
-                    bbox=dict(facecolor=PAPER, edgecolor="none", pad=1.2, alpha=0.92),
-                    zorder=8, **_txt(style, "tick", color=INK, bold=True),
+                    bbox=dict(facecolor=cnt_bg, edgecolor="none", pad=1.2, alpha=0.94),
+                    zorder=8, **_txt(style, "tick", color=INK, on=cnt_bg, bold=True),
                 )
             elif is_excl:
-                ax.text(x0 + 0.5 * n, max(r * 0.5, y_top * 0.18), b.get("count_label", "excluded"),
-                        ha="center", va="center", bbox=dict(facecolor=PAPER, edgecolor="none", pad=2.4, alpha=0.94),
-                        zorder=8, **_txt(style, "tick", color=MUTED))
+                ex_y = max(r * 0.5, y_top * 0.18)
+                u_ex = max(0.0, min(1.0, (x0 + 0.5 * n) / max(total_n, 1e-6)))
+                v_ex = max(0.0, min(1.0, 1.0 - ex_y / max(y_top, 1e-6)))
+                excl_bg = style.card_bg if r > 0 else style.surface_color_at(u_ex, v_ex)
+                ax.text(x0 + 0.5 * n, ex_y, b.get("count_label", "excluded"),
+                        ha="center", va="center", bbox=dict(facecolor=excl_bg, edgecolor="none", pad=2.4, alpha=0.95),
+                        zorder=8, **_txt(style, "tick", color=MUTED, on=excl_bg))
 
         key_entries = []
         for s_idx, s in enumerate(series_overlays):
             scol = s.get("color") or style.colors[s_idx % len(style.colors)]
             mk = s.get("marker", "o")
             ls = s.get("linestyle", "-" if s_idx == 0 else "--")
-            lw = 2.0 if s_idx == 0 else 1.35
+            lw = 1.30 if s_idx == 0 else 0.95
             xs_s, ys_s = [], []
             for mx, v in zip(mids, s["values"]):
                 if v is not None and isfinite(v):
@@ -387,14 +409,14 @@ def draw_marimekko(
                     ys_s.append(float(v))
                     anchors_data.append((mx, float(v)))
             ax.plot(xs_s, ys_s, color=scol, linewidth=lw, linestyle=ls,
-                    marker=mk, markersize=5.2 if s_idx == 0 else 4.5,
-                    markerfacecolor=scol if s_idx == 0 else PAPER,
-                    markeredgecolor=PAPER if s_idx == 0 else scol,
-                    markeredgewidth=0.9 if s_idx == 0 else 1.25, zorder=6)
+                    marker=mk, markersize=4.8 if s_idx == 0 else 4.2,
+                    markerfacecolor=scol if s_idx == 0 else style.plot_bg,
+                    markeredgecolor=style.seam_color if s_idx == 0 else scol,
+                    markeredgewidth=0.65 if s_idx == 0 else 0.88, zorder=6)
             key_entries.append({
                 "kind": "line", "color": scol, "linestyle": ls, "marker": mk,
-                "markerfacecolor": scol if s_idx == 0 else PAPER,
-                "markeredgecolor": PAPER if s_idx == 0 else scol,
+                "markerfacecolor": scol if s_idx == 0 else style.canvas_bg,
+                "markeredgecolor": style.canvas_bg if s_idx == 0 else scol,
                 "label": s["label"],
             })
 
@@ -409,7 +431,7 @@ def draw_marimekko(
                 ]
                 if cand:
                     bv, bcol = max(cand, key=lambda t: t[0])
-                    style.winner_halo(ax, mx, bv, color=bcol, size=115.0, lw=1.1, zorder=5.5)
+                    style.winner_halo(ax, mx, bv, color=bcol, size=105.0, lw=0.85, zorder=5.5)
 
         ax.set_xticks(mids)
         plot_w_pt = boxes[0][2] * style.width_in * 72.0
@@ -431,7 +453,7 @@ def draw_marimekko(
         d_rep = dist_from_axes(ax, anchors_data, diameter_pt=6.0, target_width_in=style.width_in)
         return RenderResult(
             fig=fig, axes={"main": ax}, archetype="marimekko",
-            width_in=style.width_in, height_in=height_in,
+            width_in=style.width_in, height_in=h_in,
             panels_dist={"marimekko": d_rep},
-            meta={"total_n": total_n, "n_buckets": len(buckets)},
+            meta={"total_n": total_n, "n_buckets": len(buckets), "aspect": matched_aspect, "aspect_ratio": round(style.width_in / h_in, 4)},
         )

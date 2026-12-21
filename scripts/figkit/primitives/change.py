@@ -8,8 +8,8 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 import numpy as np
 
-from ..geometry import assess_distribution, dist_from_axes
-from ..style import GLASS, GRID, INK, MUTED, PAPER, PaperStyle, blend, glass
+from ..geometry import assess_distribution, dist_from_axes, resolve_figure_height
+from ..style import GLASS, GRID, INK, MUTED, PAPER, PaperStyle, blend, darken, glass, label_ink
 from .canvas import RenderResult, _clamp_anchors, _ribbon, _txt, editorial_canvas, fmt_signed
 
 
@@ -17,7 +17,8 @@ def draw_editorial_slope(
     groups: Sequence[Mapping[str, Any]],
     style: PaperStyle,
     *,
-    height_in: float = 3.35,
+    aspect: str | None = None,
+    height_in: float | None = None,
     y_label: str = "Score (%)",
     left_label: str = "Baseline",
     right_label: str = "Improved",
@@ -36,9 +37,11 @@ def draw_editorial_slope(
     c_neg = negative_color or style.colors[1]
     c_anc = anchor_color or style.colors[2]
 
+    default_aspect = "1:1" if style.width_in < 4.5 else style.aspect
+    h_in, matched_aspect = resolve_figure_height(style.width_in, aspect=aspect, height_in=height_in, default_aspect=default_aspect)
     with mpl.rc_context(style.rc()):
-        fig = plt.figure(figsize=(style.width_in, height_in))
-        h_pt = height_in * 72.0
+        fig = plt.figure(figsize=(style.width_in, h_in))
+        h_pt = h_in * 72.0
         top_m = 48 if (title or right_note) else 36
         boxes = style.panels(h_pt, columns=(1.0,), rows=(1.0,), margins=(38, 46, 16, top_m), gap=(12, 12))
         ax = fig.add_axes(boxes[0])
@@ -57,16 +60,16 @@ def draw_editorial_slope(
         has_anchor = any(g.get("anchor") is not None for g in groups)
         for i, g in enumerate(groups):
             if i > 0:
-                ax.axvline(i - 0.5, color=GRID, linestyle=(0, (2, 3)), linewidth=0.75, zorder=1)
+                ax.axvline(i - 0.5, color=style.divider_color, linestyle=(0, (2, 3)), linewidth=0.55, zorder=1)
             s, e = float(g["start"]), float(g["end"])
             fmt = g.get("fmt", ".2f")
             delta = e - s
             col = c_pos if delta >= 0 else c_neg
             x0, x1 = i - 0.26, i + 0.08 if has_anchor else i + 0.22
 
-            ax.plot([x0, x1], [s, e], color=c_pos, linewidth=2.1, zorder=4)
-            ax.scatter([x0], [s], s=48, marker="o", facecolor=PAPER, edgecolor=INK, linewidth=1.45, zorder=6)
-            ax.scatter([x1], [e], s=48, marker="s", facecolor=c_pos, edgecolor=PAPER, linewidth=0.6, zorder=6)
+            ax.plot([x0, x1], [s, e], color=c_pos, linewidth=1.30, zorder=4)
+            ax.scatter([x0], [s], s=42, marker="o", facecolor=style.plot_bg, edgecolor=INK, linewidth=0.92, zorder=6)
+            ax.scatter([x1], [e], s=42, marker="s", facecolor=c_pos, edgecolor=style.seam_color, linewidth=0.48, zorder=6)
             anchors_data.extend([(x0, s), (x1, e)])
 
             ax.annotate(format(s, fmt), xy=(x0, s), xytext=(0, -11), textcoords="offset points",
@@ -111,9 +114,9 @@ def draw_editorial_slope(
         d_rep = dist_from_axes(ax, anchors_data, diameter_pt=6.5, target_width_in=style.width_in)
         return RenderResult(
             fig=fig, axes={"main": ax}, archetype="editorial_slope",
-            width_in=style.width_in, height_in=height_in,
+            width_in=style.width_in, height_in=h_in,
             panels_dist={"slope": d_rep},
-            meta={"n_groups": n},
+            meta={"n_groups": n, "aspect": matched_aspect, "aspect_ratio": round(style.width_in / h_in, 4)},
         )
 
 
@@ -121,6 +124,7 @@ def draw_shift_span(
     rows: Sequence[Mapping[str, Any]],
     style: PaperStyle,
     *,
+    aspect: str | None = None,
     height_in: float | None = None,
     x_label: str = "Score (%)",
     start_label: str = "Baseline",
@@ -139,7 +143,8 @@ def draw_shift_span(
     c_main = primary_color or style.colors[0]
     c_ext = extra_color or style.colors[1]
     n = len(rows)
-    h_in = float(height_in) if height_in is not None else max(3.60, 1.30 + 0.38 * n)
+    default_aspect = "1:1" if (n >= 7 or style.width_in < 4.5) else style.aspect
+    h_in, matched_aspect = resolve_figure_height(style.width_in, aspect=aspect, height_in=height_in, default_aspect=default_aspect)
 
     with mpl.rc_context(style.rc()):
         fig = plt.figure(figsize=(style.width_in, h_in))
@@ -167,9 +172,14 @@ def draw_shift_span(
         for y, r in zip(ys, rows):
             is_focus = bool(r.get("focus", False))
             if is_focus:
-                ax.axhspan(y - 0.38, y + 0.38, facecolor=to_rgba(c_main, 0.07), edgecolor="none", zorder=0)
+                if style.is_tinted_plot:
+                    ax.axhspan(y - 0.44, y + 0.44, facecolor=to_rgba("#FFFFFF", 0.84), edgecolor="none", zorder=0.2)
+                    ax.axhline(y - 0.44, color=to_rgba(c_main, 0.28), linewidth=0.55, zorder=0.3)
+                    ax.axhline(y + 0.44, color=to_rgba(c_main, 0.28), linewidth=0.55, zorder=0.3)
+                else:
+                    ax.axhspan(y - 0.44, y + 0.44, facecolor=to_rgba(c_main, 0.055), edgecolor="none", zorder=0)
             if r.get("group_break"):
-                ax.axhline(y + 0.5, color=GRID, linestyle=(0, (3, 3)), linewidth=0.8, zorder=1)
+                ax.axhline(y + 0.5, color=style.divider_color, linestyle=(0, (3, 3)), linewidth=0.58, zorder=1)
             s, e = float(r["start"]), float(r["end"])
             col = r.get("color") or c_main
             # Only the categorical axis admits a displacement. Preserve both measured x values.
@@ -178,30 +188,40 @@ def draw_shift_span(
             gap = 9.8 if is_focus else 6.65
             dy = min(.20, np.sqrt(max(0., gap**2 - dx_pt**2)) / (2*pitch))
             ys0, ye = y - dy, y + dy
-            ax.plot([s, e], [ys0, ye], color=col, linewidth=2.2 if is_focus else 1.6, zorder=4)
-            sc_s = ax.scatter([s], [ys0], s=36 if is_focus else 28, marker="o",
-                              facecolor=PAPER, edgecolor=col, linewidth=1.35, zorder=6)
+            x_lo, x_hi = ax.get_xlim()
+            y_lo, y_hi = ax.get_ylim()
+            u_s = max(0.0, min(1.0, (s - x_lo) / max(x_hi - x_lo, 1e-6)))
+            v_s = max(0.0, min(1.0, (y_hi - ys0) / max(y_hi - y_lo, 1e-6)))
+            u_mid = max(0.0, min(1.0, (0.5 * (s + e) - x_lo) / max(x_hi - x_lo, 1e-6)))
+            v_lbl = max(0.0, min(1.0, (y_hi - (ye + 0.22)) / max(y_hi - y_lo, 1e-6)))
+            local_s = style.surface_color_at(u_s, v_s)
+            local_lbl = style.surface_color_at(u_mid, v_lbl)
+            row_bg = (blend("#FFFFFF", 0.84, local_s) if style.is_tinted_plot else blend(c_main, 0.055, local_s)) if is_focus else local_s
+            lbl_bg = (blend("#FFFFFF", 0.84, local_lbl) if style.is_tinted_plot else blend(c_main, 0.055, local_lbl)) if is_focus else local_lbl
+            ax.plot([s, e], [ys0, ye], color=col, linewidth=1.40 if is_focus else 1.00, zorder=4)
+            sc_s = ax.scatter([s], [ys0], s=32 if is_focus else 26, marker="o",
+                              facecolor=row_bg, edgecolor=col, linewidth=0.88, zorder=6)
             sc_s._pmf_span_row = y
             if is_focus:
-                sc_e = style.hero_star(ax, e, ye, color=col, size=108.0, halo=False, zorder=7.0)
+                sc_e = style.hero_star(ax, e, ye, color=col, size=102.0, halo=False, zorder=7.0)
             else:
-                sc_e = ax.scatter([e], [ye], s=28, marker="o",
-                                  facecolor=col, edgecolor=PAPER, linewidth=0.5, zorder=6)
+                sc_e = ax.scatter([e], [ye], s=26, marker="o",
+                                  facecolor=col, edgecolor=style.seam_color, linewidth=0.45, zorder=6)
             sc_e._pmf_span_row = y
             anchors_data.extend([(s, ys0), (e, ye)])
 
             d_str = r.get("delta_str") or fmt_signed(e - s, ".2f")
             ax.annotate(d_str, xy=(0.5 * (s + e), ye), xytext=(0, 5.5), textcoords="offset points",
                         ha="center", va="bottom",
-                        bbox=dict(facecolor=PAPER, edgecolor="none", pad=0.6, alpha=0.92),
-                        zorder=8, **_txt(style, "tick", color=col, bold=is_focus))
+                        bbox=dict(facecolor=lbl_bg, edgecolor="none", pad=0.6, alpha=0.94),
+                        zorder=8, **_txt(style, "tick", color=col, on=lbl_bg, bold=is_focus))
 
             if r.get("extra") is not None:
                 ev = float(r["extra"])
                 y_ex = y - (0.35 if is_focus else 0.30)
-                ax.scatter([ev], [y_ex], s=20, marker="D", facecolor=c_ext, edgecolor=PAPER, linewidth=0.4, zorder=7)
+                ax.scatter([ev], [y_ex], s=20, marker="D", facecolor=c_ext, edgecolor=style.seam_color, linewidth=0.4, zorder=7)
                 ax.annotate(f"{ev:.2f}", xy=(ev, y_ex), xytext=(7.5, 0), textcoords="offset points",
-                            ha="left", va="center", zorder=8, **_txt(style, "tick", color=c_ext))
+                            ha="left", va="center", zorder=8, **_txt(style, "tick", color=c_ext, on=row_bg))
                 anchors_data.append((ev, y_ex))
 
         ax.set_yticks(ys)
@@ -209,7 +229,7 @@ def draw_shift_span(
         for lbl_art, r in zip(ax.get_yticklabels(), rows):
             if r.get("focus"):
                 lbl_art.set_fontweight("bold")
-                lbl_art.set_color(c_main)
+                lbl_art.set_color(label_ink(r.get("color") or c_main, on=style.canvas_bg))
         ax.set_xlabel(x_label)
 
         key = [
@@ -228,7 +248,7 @@ def draw_shift_span(
             fig=fig, axes={"main": ax}, archetype="shift_span",
             width_in=style.width_in, height_in=h_in,
             panels_dist={"shift_span": d_rep},
-            meta={"n_rows": n},
+            meta={"n_rows": n, "aspect": matched_aspect, "aspect_ratio": round(style.width_in / h_in, 4)},
         )
 
 
@@ -236,6 +256,7 @@ def draw_exchange_flow(
     stages: Sequence[Mapping[str, Any]],
     style: PaperStyle,
     *,
+    aspect: str | None = None,
     height_in: float | None = None,
     gain_color: str | None = None,
     loss_color: str | None = None,
@@ -284,10 +305,12 @@ def draw_exchange_flow(
                 raise ValueError("Subgroup exceeds stage count")
     c_gain = gain_color or style.colors[0]
     c_loss = loss_color or style.colors[1]
-    c_stage2 = stage2_color or (style.colors[2] if len(style.colors) > 2 else blend(c_gain, 0.55))
-    c_keep = keep_color or blend(c_gain, 0.24)
+    c_stage2 = stage2_color or (style.colors[2] if len(style.colors) > 2 else blend(c_gain, 0.55, style.plate_bg))
+    c_keep = keep_color or blend(c_gain, 0.24, style.plate_bg)
+    eff_fail_color = darken(style.plate_bg, 0.036) if (fail_color == "#F1F5F8" and style.is_tinted_plot) else fail_color
     has_sub = bool(subgroups)
-    h_in = float(height_in) if height_in is not None else (5.05 if has_sub else 3.10)
+    default_aspect = "1:1" if (has_sub or style.width_in < 4.5) else style.aspect
+    h_in, matched_aspect = resolve_figure_height(style.width_in, aspect=aspect, height_in=height_in, default_aspect=default_aspect)
 
     with mpl.rc_context(style.rc()):
         fig, ax = editorial_canvas(style, h_in, point_coords=True)
@@ -321,9 +344,14 @@ def draw_exchange_flow(
 
             x0 = pad_x + idx * (panel_w + gap_x)
             x1 = x0 + panel_w
-            if idx > 0:
+            plate_y0 = bot_y - 22.0
+            plate_y1 = min(H - (32.0 if stack_hdr else (22.0 if (title or right_note) else 4.0)),
+                           top_y + (45.0 if has_panel_titles else 30.0))
+            style.stage_plate(ax, x0 - 6.0, plate_y0, panel_w + 12.0, max(28.0, plate_y1 - plate_y0),
+                              radius=6.0, gradient="vertical")
+            if idx > 0 and style.surface_spec.mode == "white":
                 ax.plot([x0 - 0.5 * gap_x, x0 - 0.5 * gap_x], [bot_y - 12.0, top_y + 28.0],
-                        color=GRID, linewidth=0.8, zorder=1)
+                        color=style.divider_color, linewidth=0.8, zorder=1)
 
             if st.get("title"):
                 ax.text(0.5 * (x0 + x1), top_y + 37.0, st["title"], ha="center", va="center",
@@ -353,20 +381,20 @@ def draw_exchange_flow(
             y_r_pass_bot = top_y - h_ret - h_gain
 
             ax.add_patch(Rectangle((x0, top_y - h_ret), panel_w, h_ret, facecolor=to_rgba(c_keep, 0.72), edgecolor="none", zorder=2))
-            ax.add_patch(Rectangle((x0, bot_y), panel_w, h_fail2, facecolor=to_rgba(fail_color, 0.88), edgecolor="none", zorder=2))
+            ax.add_patch(Rectangle((x0, bot_y), panel_w, h_fail2, facecolor=to_rgba(eff_fail_color, 0.88), edgecolor="none", zorder=2))
             if lost > 0:
                 _ribbon(ax, x0, x1, y_l_pass_bot, y_l_pass_bot + h_lost, bot_y + h_fail2, y_r_fail_top, c_loss, z=4, alpha=0.66)
             if gain > 0:
                 _ribbon(ax, x0, x1, bot_y + h_fail2, y_l_fail_top, y_r_pass_bot, y_r_pass_bot + h_gain, c_gain, z=5, alpha=0.82)
 
             for ex, y_p_b, y_f_t in ((x0, y_l_pass_bot, y_l_fail_top), (x1, y_r_pass_bot, y_r_fail_top)):
-                ax.plot([ex, ex], [y_p_b, top_y], color=INK, linewidth=2.3, zorder=7)
-                ax.plot([ex, ex], [bot_y, y_f_t], color=MUTED, linewidth=1.7, zorder=7)
+                ax.plot([ex, ex], [y_p_b, top_y], color=INK, linewidth=1.45, zorder=7)
+                ax.plot([ex, ex], [bot_y, y_f_t], color=MUTED, linewidth=1.10, zorder=7)
                 if fail_compressed and h_fail2 >= 24.0:
                     yb = bot_y + 0.28 * h_fail2
-                    ax.plot([ex, ex], [yb - 2.5, yb + 2.5], color=PAPER, linewidth=3.0, zorder=7.5)
+                    ax.plot([ex, ex], [yb - 2.5, yb + 2.5], color=style.plate_bg, linewidth=2.4, zorder=7.5)
                     for dy_s in (-1.6, 1.6):
-                        ax.plot([ex - 2.6, ex + 2.6], [yb + dy_s - 1.4, yb + dy_s + 1.4], color=MUTED, linewidth=0.95, zorder=8)
+                        ax.plot([ex - 2.4, ex + 2.4], [yb + dy_s - 1.3, yb + dy_s + 1.3], color=MUTED, linewidth=0.70, zorder=8)
 
             if h_ret >= 14.0:
                 ax.text(0.5 * (x0 + x1), top_y - 0.5 * h_ret, f"{ret:,} both correct",
@@ -374,7 +402,7 @@ def draw_exchange_flow(
             if h_fail2 >= 16.0:
                 f_note = f"{fail2:,} both wrong (scale compressed)" if fail_compressed and panel_w >= 175.0 else f"{fail2:,} both wrong"
                 ax.text(0.5 * (x0 + x1), bot_y + 0.52 * h_fail2, f_note,
-                        ha="center", va="center", zorder=8, **_txt(style, "tick", color=MUTED, on=fail_color))
+                        ha="center", va="center", zorder=8, **_txt(style, "tick", color=MUTED, on=eff_fail_color))
 
             # Clean bottom swatch footer (never straddles curved ribbons!)
             foot_y = bot_y - 13.0
@@ -469,5 +497,5 @@ def draw_exchange_flow(
             fig=fig, axes=axes_map, archetype="exchange_flow",
             width_in=style.width_in, height_in=h_in,
             panels_dist=panels_dist,
-            meta={"n_stages": n_st, "has_subgroups": has_sub},
+            meta={"n_stages": n_st, "has_subgroups": has_sub, "aspect": matched_aspect, "aspect_ratio": round(style.width_in / h_in, 4)},
         )

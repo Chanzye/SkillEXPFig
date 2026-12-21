@@ -118,8 +118,9 @@ def _inks(names, actual) -> dict[str, str]:
     return {n: actual[n].upper() for n in names}
 
 
-def query_paper(paper_id: str, role: str, series, *, hero=None, reference=None) -> dict:
-    """Return all eligible zero-green palettes for one paper and semantic role."""
+def query_paper(paper_id: str, role: str, series, *, hero=None, reference=None,
+                color_card=None, card_id: str | None = None, allow_green: bool = False) -> dict:
+    """Return all eligible zero-green palettes (plus optional custom color card) for one paper and semantic role."""
     if not isinstance(paper_id, str) or not paper_id.strip():
         raise ValueError("Supply a paper ID")
     if role not in COLOR_ROLES:
@@ -136,8 +137,44 @@ def query_paper(paper_id: str, role: str, series, *, hero=None, reference=None) 
         raise ValueError("Name the measured variable for one continuous scale")
 
     context = dict(paper_id=paper_id, role=role, series=list(series), hero=hero, reference=reference)
+    catalog_entries = list(PALETTE_CATALOG)
+    from .colorcard import EXTENDED_COLOR_CARDS, _avg_saturation_pct, register_color_card
+    if role in ("hero", "categorical"):
+        for cc in EXTENDED_COLOR_CARDS.values():
+            catalog_entries.append({
+                "id": cc.id,
+                "family": role,
+                "max_series": len(cc.colors),
+                "mood": cc.mood,
+                "colors": list(cc.colors),
+                "tier": "extended_10plus",
+                "n_colors": len(cc.colors),
+                "avg_saturation_pct": _avg_saturation_pct(cc.colors),
+                "colorblind_safe": cc.colorblind_safe,
+                "zero_green": not green_swatches(cc.colors),
+                "paired_surface": cc.surface_spec.id,
+                "recommended_for": cc.recommended_for,
+            })
+    custom_card_dict = None
+    custom_card_sha = None
+    if color_card is not None:
+        cc = register_color_card(color_card, card_id=card_id, allow_green=allow_green)
+        custom_card_dict = cc.to_dict()
+        custom_card_sha = cc.sha256()
+        catalog_entries = [p for p in catalog_entries if p["id"] != cc.id] + [{
+            "id": cc.id,
+            "family": role if role in ("hero", "categorical") else cc.family,
+            "max_series": len(cc.colors),
+            "mood": cc.mood or f"Custom color card ({cc.name})",
+            "colors": list(cc.colors),
+            "tier": cc.tier,
+            "n_colors": len(cc.colors),
+            "avg_saturation_pct": _avg_saturation_pct(cc.colors),
+            "paired_surface": cc.surface_spec.id,
+        }]
+
     candidates = {}
-    for pal in PALETTE_CATALOG:
+    for pal in catalog_entries:
         if pal["family"] != role:
             continue
         colors = list(pal["colors"])
@@ -150,34 +187,56 @@ def query_paper(paper_id: str, role: str, series, *, hero=None, reference=None) 
             order = [n for n in (hero, reference) if n is not None]
             order.extend(n for n in series if n not in (hero, reference))
             assigned = dict(zip(order, colors))
-            candidates[pal["id"]] = dict(
+            entry_out = dict(
+                tier=pal.get("tier", "triad"),
+                n_colors=len(colors),
                 mood=pal.get("mood", ""),
                 swatches=colors,
                 colors={n: assigned[n] for n in series},
                 green_or_teal=green_swatches(assigned.values()),
             )
+            for opt_k in ("avg_saturation_pct", "colorblind_safe", "zero_green", "paired_surface", "recommended_for"):
+                if opt_k in pal:
+                    entry_out[opt_k] = pal[opt_k]
+            candidates[pal["id"]] = entry_out
     cand_ids = list(candidates)
-    # Deterministic paper-seeded suggestion across diverse primary moods so papers never all collapse to index 0
-    primary_pool = [pid for pid in cand_ids if pid != "blue_slate"] or cand_ids
-    suggested = None
-    venue_style = "modern"
-    if primary_pool:
+    # Autonomous selection pool: prioritize curated low-saturation 10-12 color cards AND 6 classic triads.
+    extended_pool = [pid for pid in cand_ids if candidates[pid].get("tier") == "extended_10plus"]
+    primary_pool = [pid for pid in cand_ids if pid != "blue_slate" and candidates[pid].get("tier") != "extended_10plus"] or cand_ids
+    suggested = custom_card_dict["id"] if (custom_card_dict and custom_card_dict["id"] in candidates) else None
+    venue_style = "academic"
+    pool_for_hint = extended_pool if (len(series) > 7 and extended_pool) else (extended_pool + primary_pool if extended_pool else primary_pool)
+    if pool_for_hint:
         digest = int(hashlib.sha256(paper_id.strip().lower().encode("utf-8")).hexdigest()[:8], 16)
-        suggested = primary_pool[digest % len(primary_pool)]
-        venue_style = ("modern", "academic")[(digest >> 8) % 2]
-    return dict(
+        if suggested is None:
+            suggested = pool_for_hint[digest % len(pool_for_hint)]
+    out = dict(
         context=context,
         library_sha256=catalog_sha256(),
         suggested_for_paper=suggested,
         suggested_venue_style=venue_style,
+        selection_guidance=(
+            "Inspect references/sheets/color_cards_extended.png (12 tonal-luxe, CNS & museum 10-12 color cards "
+            "with velvety AA/AAA Hero anchors at slots 0-2 and airy mist fills at slots 8-11) and "
+            "references/sheets/color_cards.png (6 classic zero-green triads), then autonomously select the card "
+            "matching your paper's mood and series count with --select <id> --reason '...'. "
+            "Keep 1-Hero visual hierarchy (do not rainbow-color every bar in single-metric ablations)."
+        ),
         candidates=candidates,
     )
+    if custom_card_dict is not None:
+        out["custom_color_card"] = custom_card_dict
+        out["color_card_sha256"] = custom_card_sha
+    return out
 
 
-def choose_palette(query: dict, palette_id: str, *, actual=None, indices=None, allow_green: bool = False) -> dict:
-    """Lock a verified per-paper palette choice."""
+def choose_palette(query: dict, palette_id: str, *, actual=None, indices=None, allow_green: bool = False, reason: str = "") -> dict:
+    """Lock a verified per-paper palette choice (supports built-in triads, built-in extended 10+ cards, and custom color cards)."""
+    from .colorcard import EXTENDED_COLOR_CARDS
     context = query["context"]
-    if query != query_paper(**context):
+    custom_card = query.get("custom_color_card")
+    rebuilt = query_paper(**context, color_card=custom_card, allow_green=allow_green) if custom_card else query_paper(**context)
+    if query != rebuilt:
         raise ValueError("Query differs from the current catalog or paper context")
     if palette_id not in query["candidates"]:
         raise ValueError(f"Palette '{palette_id}' is not eligible for role '{context['role']}'")
@@ -187,6 +246,11 @@ def choose_palette(query: dict, palette_id: str, *, actual=None, indices=None, a
         library_sha256=query["library_sha256"],
         candidate_ids=list(query["candidates"]), palette_id=palette_id,
     )
+    if reason:
+        record["selection_reason"] = str(reason).strip()
+    if custom_card is not None:
+        record["custom_color_card"] = custom_card
+        record["color_card_sha256"] = query["color_card_sha256"]
     if "scale" in selected:
         if actual is not None or indices is not None:
             raise ValueError("A continuous scale cannot use nominal series colors")
@@ -206,8 +270,17 @@ def choose_palette(query: dict, palette_id: str, *, actual=None, indices=None, a
     base = _inks(series, {name: swatches[i] for name, i in zip(series, indices)})
     paints = _inks(series, base if actual is None else actual)
     greens = green_swatches(paints.values())
-    if greens and not allow_green:
+    curated_allows_green = (
+        palette_id in EXTENDED_COLOR_CARDS
+        and EXTENDED_COLOR_CARDS[palette_id].allow_green
+        and base == paints
+    )
+    if greens and not (allow_green or curated_allows_green):
         raise ValueError(f"Green/teal swatch(es) {greens} violate no-green preference (pass allow_green=True only if explicitly requested).")
+    if palette_id in EXTENDED_COLOR_CARDS:
+        cc = EXTENDED_COLOR_CARDS[palette_id]
+        record["tier"] = "extended_10plus"
+        record["paired_surface"] = cc.surface_spec.id
     return dict(
         record, indices=list(indices), library_colors=base,
         actual_colors=paints, adjusted=(base != paints), green_or_teal=greens,
@@ -215,15 +288,20 @@ def choose_palette(query: dict, palette_id: str, *, actual=None, indices=None, a
 
 
 def verify_palette(record: dict, paper_id: str, *, actual=None, allow_green: bool = False) -> bool:
-    """Re-verify a saved palette receipt against the catalog and no-green preference."""
+    """Re-verify a saved palette receipt against the catalog (built-in triads, extended 10+ cards, or custom card)."""
     if not isinstance(record, dict) or record.get("paper_id") != paper_id:
         raise ValueError("Palette record belongs to a different paper or is missing a choice")
     try:
-        query = query_paper(**record["context"])
+        custom_card = record.get("custom_color_card")
+        if custom_card is not None:
+            query = query_paper(**record["context"], color_card=custom_card, allow_green=allow_green)
+        else:
+            query = query_paper(**record["context"])
         expected = choose_palette(
             query, record["palette_id"], indices=record.get("indices"),
             actual=actual if actual is not None else record.get("actual_colors"),
             allow_green=allow_green,
+            reason=record.get("selection_reason", ""),
         )
     except (TypeError, KeyError) as exc:
         raise ValueError("Invalid palette record") from exc

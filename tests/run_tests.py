@@ -20,21 +20,32 @@ SCRIPTS_DIR = SKILL_ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 from figkit import (
+    ALLOWED_ASPECTS,
     MUTED,
     PAPER,
+    PRIMARY_SURFACES,
     PRIMITIVE_REGISTRY,
     RELATIONS,
+    SURFACES,
+    THEME_SURFACES,
     THEMES,
+    ColorCard,
+    FigureCaption,
     PaperStyle,
     RadialScale,
+    SurfaceSpec,
     aggregate_ratio,
+    aspect_height,
     audit_colors,
     audit_manifest,
     audit_records,
     budget_envelope,
     canvas,
+    check_aspect_ratio,
     check_choices,
     choose_palette,
+    color_card_template,
+    compile_captions,
     composition_xy,
     draw_budget_frontier,
     draw_bump_ribbon,
@@ -48,24 +59,41 @@ from figkit import (
     draw_radial_intervals,
     draw_rank_arcs,
     draw_shift_span,
+    escape_latex_text,
+    export_color_card_json,
     export_figure,
     fit_layout,
+    get_color_card,
     green_swatches,
     inches,
     init_review,
     inspect_print,
+    list_color_cards,
+    list_surfaces,
+    load_caption,
+    load_color_card,
+    make_color_card,
+    normalize_aspect,
     observed_pareto_front,
     pair_contrast,
     print_slot,
     query_compositions,
     query_paper,
     record_choice,
+    register_color_card,
+    render_color_card,
+    render_surface_sheet,
+    resolve_figure_height,
+    resolve_labels,
+    resolve_surface,
     save_choice,
     scan_visual_hazards,
     selection_audit,
+    verify_captions,
     verify_palette,
     verify_portfolio,
     verify_review,
+    write_caption,
     write_stage_proof,
 )
 
@@ -91,6 +119,12 @@ class StyleAndPaletteTests(unittest.TestCase):
             plt.close(fig)
         sugs = {query_paper(f"paper_{i}", "hero", ["A", "B", "C"], hero="A")["suggested_for_paper"] for i in range(12)}
         self.assertGreaterEqual(len(sugs), 4, f"Paper suggestions lacked diversity: {sugs}")
+        # Default publication style is locked to academic (STIXGeneral serif), never random coin-flipping
+        st_def = PaperStyle()
+        self.assertEqual(st_def.chrome, "academic")
+        self.assertEqual(st_def.face, "serif")
+        for i in range(6):
+            self.assertEqual(query_paper(f"paper_{i}", "hero", ["A", "B"], hero="A")["suggested_venue_style"], "academic")
 
     def test_palette_query_lock_verify_and_no_green_gate(self):
         q = query_paper("dive", "hero", ["CTV", "SC", "FV", "VP"], hero="CTV")
@@ -287,7 +321,7 @@ class PrimitivesAndHazardsTests(unittest.TestCase):
                      {"label": "2Wiki", "side": "left", "items": [{"label": "B", "low": -0.5, "estimate": 1.0, "high": 2.5, "color": st.colors[1], "strong": False}]},
                      {"label": "MuSiQue", "side": "right", "items": [{"label": "A", "low": 1.5, "estimate": 3.0, "high": 4.5, "color": st.colors[0]}]},
                      {"label": "Bamboogle", "side": "right", "items": [{"label": "B", "low": 0.4, "estimate": 2.0, "high": 3.6, "color": st.colors[2]}]}],
-                    st, height_in=4.35, vmin=-2.0, vmax=6.0, ticks=(0.0, 3.0, 6.0),
+                    st, aspect="1:1", vmin=-2.0, vmax=6.0, ticks=(0.0, 3.0, 6.0),
                     semicircle=False, center_value="3 / 4", center_subtitle="CIs > 0", metric_label="Mirrored Full-Ring CIs",
                 )),
                 ("p12_dist", draw_distribution_stack(
@@ -300,6 +334,8 @@ class PrimitivesAndHazardsTests(unittest.TestCase):
                 try:
                     rep = res.export(d / stem, dpi=150)
                     self.assertTrue(rep["ok"], f"{stem} failed: hazards={rep['visual_hazards']} pdf={rep['pdf']}")
+                    self.assertTrue(rep["aspect_ok"], f"{stem} violated 1:1/2:1: {rep['physical_size_in']}")
+                    self.assertIn(rep["aspect"], ("1:1", "2:1"), stem)
                     self.assertEqual(rep["visual_hazard_count"], 0, f"{stem}: {rep['visual_hazards']}")
                     self.assertEqual(rep["pdf"].get("type3_fonts", []), [], f"{stem}: Type 3 font leaked!")
                     self.assertTrue(Path(rep["distribution_path"]).exists(), stem)
@@ -512,17 +548,48 @@ class UnifiedCLITests(unittest.TestCase):
             finally:
                 plt.close(res.fig)
 
-            # 5. verify (one-shot gate -> exit 0!)
+            # 5. verify MUST fail when captions are missing under strict mode!
+            rv_missing = subprocess.run(cli + [
+                "verify", str(d / "figures/fig1.svg"),
+                "--choices", str(choices), "--palette", str(pal_path),
+                "--paper-id", "demo", "--out-dir", str(d / "checks"),
+            ], capture_output=True, text=True)
+            self.assertEqual(rv_missing.returncode, 1)
+
+            # 5b. write title + caption via CLI and compile -> verify passes (exit 0!)
+            subprocess.run(cli + [
+                "caption", "write", "--fig", "fig1",
+                "--title", "Accuracy and cost across two methods",
+                "--caption", (
+                    "Filled circles mark Ours and open squares mark SC on backbone B1 across two aligned columns. "
+                    "Farther right is better in both columns, with cost reversed. Ours reaches 80% accuracy at 11 units "
+                    "compared with 75% at 14 units for SC across all evaluated cells."
+                ),
+                "--title-zh", "两种方法在准确率与成本上的对比",
+                "--caption-zh", "实心圆表示 Ours，空心方框表示 SC，在两列指标中越靠右越好。",
+                "--out-dir", str(d / "captions"),
+            ], capture_output=True, text=True, check=True)
+            r_cmp = subprocess.run(cli + [
+                "caption", "compile", "--captions-dir", str(d / "captions"),
+                "--paper-title", "Demo Paper",
+            ], capture_output=True, text=True, check=True)
+            self.assertTrue(json.loads(r_cmp.stdout)["ok"])
+            self.assertTrue((d / "captions/all_captions.tex").is_file())
+            self.assertTrue((d / "captions/captions_bilingual.md").is_file())
+
             rv = subprocess.run(cli + [
                 "verify", str(d / "figures/fig1.svg"),
                 "--choices", str(choices), "--palette", str(pal_path),
+                "--captions-dir", str(d / "captions"),
                 "--paper-id", "demo", "--out-dir", str(d / "checks"),
             ], capture_output=True, text=True, check=True)
             vdata = json.loads(rv.stdout)
             self.assertTrue(vdata["ok"], vdata)
             self.assertTrue(vdata["data_checked"])
+            self.assertTrue(vdata["captions_checked"])
             self.assertEqual(vdata["total_visual_hazards"], 0)
             self.assertTrue((d / "checks/proof.html").exists())
+            self.assertIn("Accuracy and cost across two methods.", (d / "checks/proof.html").read_text(encoding="utf-8"))
 
             # 6. proof (stages.html)
             subprocess.run(cli + [
@@ -554,6 +621,400 @@ class UnifiedCLITests(unittest.TestCase):
             rev_path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
             r_ok = subprocess.run(cli + ["review", "verify", str(rev_path)], capture_output=True, text=True, check=True)
             self.assertEqual(json.loads(r_ok.stdout)["status"], "reviewed_current")
+
+
+class ColorCardAndAspectTests(unittest.TestCase):
+    def test_strict_aspect_ratio_enforcement(self):
+        self.assertEqual(normalize_aspect("1:1"), ("1:1", 1.0))
+        self.assertEqual(normalize_aspect("2:1"), ("2:1", 2.0))
+        self.assertEqual(normalize_aspect("1：1"), ("1:1", 1.0))
+        self.assertEqual(normalize_aspect("2：1"), ("2:1", 2.0))
+        self.assertAlmostEqual(aspect_height(6.875, "2:1"), 3.4375, places=4)
+        self.assertAlmostEqual(aspect_height(6.875, "1:1"), 6.875, places=4)
+        self.assertEqual(canvas(6.0, aspect="1:1"), (6.0, 6.0))
+        self.assertEqual(canvas(6.0, aspect="2:1"), (6.0, 3.0))
+        for bad in ("4:3", "16:9", "3:2", 0.67, 1.5):
+            with self.assertRaises(ValueError):
+                normalize_aspect(bad)
+        with self.assertRaises(ValueError):
+            PaperStyle.modern(width_in=6.875, aspect="4:3")
+        st = PaperStyle.modern(width_in=6.875, aspect="2:1")
+        with self.assertRaises(ValueError):
+            draw_budget_frontier([{"label": "A", "x": 1.0, "y": 2.0}], st, height_in=3.90)
+
+        # Check 17 catches non-canonical raw Matplotlib figures and passes 1:1 and 2:1
+        fig, ax = plt.subplots(figsize=(5.0, 3.0))
+        ax.plot([0, 1], [0, 1])
+        hz = scan_visual_hazards(fig)
+        plt.close(fig)
+        self.assertIn("aspect_ratio_violation", {h["kind"] for h in hz})
+
+        for sz in ((4.0, 4.0), (6.0, 3.0)):
+            fig, ax = plt.subplots(figsize=sz)
+            ax.plot([0, 1], [0, 1])
+            hz = scan_visual_hazards(fig)
+            plt.close(fig)
+            self.assertNotIn("aspect_ratio_violation", {h["kind"] for h in hz})
+
+        # verify_portfolio hard-blocks an SVG with non-canonical aspect ratio
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.plot([0, 1], [0, 1])
+            rep = export_figure(fig, d / "bad_ratio", dpi=100, formats=("svg",))
+            plt.close(fig)
+            self.assertFalse(rep["aspect_ok"])
+            self.assertFalse(rep["ok"])
+            vrep = verify_portfolio(
+                [d / "bad_ratio.svg"],
+                report_path=d / "comp.json",
+                gallery_path=d / "proof.html",
+                require_data=False,
+                allow_hazards=True,
+            )
+            self.assertFalse(vrep["ok"])
+            self.assertTrue(any("1:1 or 2:1" in e for e in vrep["errors"]), vrep["errors"])
+
+    def test_color_card_api_and_cli(self):
+        cards = list_color_cards(include_custom=False)
+        self.assertEqual(len(cards), 6)
+        for c in cards:
+            aud = c.audit()
+            self.assertTrue(aud["no_green_ok"], c.id)
+            self.assertTrue(aud["hue_cap_ok"], c.id)
+            self.assertGreaterEqual(aud["min_contrast"], 2.7, c.id)
+            for slot_info in aud["text_inks"].values():
+                self.assertGreaterEqual(slot_info["text_contrast"], 4.5, f"{c.id}:{slot_info}")
+
+        # Custom card rejects green unless allowed, rejects >3 chromatic hues
+        with self.assertRaises(ValueError):
+            make_color_card("bad_green", ["#009E73", "#B84A27", "#7A459F"])
+        with self.assertRaises(ValueError):
+            make_color_card("too_many_hues", ["#1F5591", "#B84A27", "#7A459F", "#C08A2B"])
+        cc = make_color_card("lab_royal", hero="#1B4965", contrast="#C8553D", third="#6D597A",
+                             mood="Deep royal + terracotta + plum")
+        self.assertEqual(len(cc.colors), 7)
+        self.assertTrue(cc.audit()["no_green_ok"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            card_json = d / "lab_royal.json"
+            export_color_card_json(cc, card_json)
+            loaded = load_color_card(card_json)
+            self.assertEqual(loaded.colors, cc.colors)
+
+            # PaperStyle.from_color_card + draw_budget_frontier + zero hazards
+            st = PaperStyle.from_color_card(card_json, width_in=6.875, aspect="2:1", chrome="modern")
+            self.assertEqual(st.colors[0], "#1B4965")
+            res = draw_budget_frontier(
+                [{"id": "a", "label": "Ours", "x": 10.0, "y": 80.0, "highlight": True},
+                 {"id": "b", "label": "Base", "x": 30.0, "y": 70.0}],
+                st, aspect="2:1",
+            )
+            try:
+                rep = res.export(d / "custom_card_fig", dpi=120)
+                self.assertTrue(rep["ok"], rep["visual_hazards"])
+                self.assertEqual(rep["aspect"], "2:1")
+            finally:
+                plt.close(res.fig)
+
+            # Visual color card rendering (both 1:1 multi-card and 2:1 single card) with 0 hazards
+            for arg_cards, exp_ar in ((None, "1:1"), (cc, "2:1")):
+                r_cc = render_color_card(arg_cards, width_in=6.875, out_path=d / f"card_{exp_ar.replace(':', 'x')}.png", dpi=120)
+                try:
+                    hz = scan_visual_hazards(r_cc.fig, target_width_in=r_cc.width_in)
+                    self.assertEqual(hz, [], f"render_color_card ({exp_ar}) hazards: {hz}")
+                    self.assertEqual(r_cc.meta["aspect"], exp_ar)
+                finally:
+                    plt.close(r_cc.fig)
+
+            # CLI: colorcard (and swatch alias) + palette --color-card + verify_palette
+            cli = [sys.executable, str(SCRIPTS_DIR / "figctl.py")]
+            r_tpl = subprocess.run(cli + ["colorcard", "--template", str(d / "tpl.json"), "--card-id", "my_card"],
+                                   capture_output=True, text=True, check=True)
+            self.assertTrue(json.loads(r_tpl.stdout)["ok"])
+            r_val = subprocess.run(cli + ["swatch", "--color-card", str(d / "tpl.json"), "--validate"],
+                                   capture_output=True, text=True, check=True)
+            self.assertTrue(json.loads(r_val.stdout)["ok"])
+            r_img = subprocess.run(cli + ["colorcard", "--color-card", str(card_json), "--aspect", "2:1",
+                                          "--out", str(d / "cli_card.png")],
+                                   capture_output=True, text=True, check=True)
+            self.assertEqual(json.loads(r_img.stdout)["aspect"], "2:1")
+            self.assertTrue((d / "cli_card.png").is_file())
+
+            # palette lock + re-verify using custom color card across separate CLI invocations
+            pal_file = d / "custom_palette.json"
+            subprocess.run(cli + [
+                "palette", "--paper-id", "custom_paper", "--role", "hero",
+                "--series", "Ours", "Base", "Abl", "--hero", "Ours",
+                "--color-card", str(card_json), "--select", "lab_royal",
+                "--out", str(pal_file),
+            ], capture_output=True, text=True, check=True)
+            r_chk = subprocess.run(cli + ["palette", "--check", str(pal_file)],
+                                   capture_output=True, text=True, check=True)
+            self.assertEqual(json.loads(r_chk.stdout)["palette_id"], "lab_royal")
+
+            # slot enforces strict 1:1 and 2:1
+            r_s1 = subprocess.run(cli + ["slot", "--width", "6.0in", "--aspect", "1:1"],
+                                  capture_output=True, text=True, check=True)
+            self.assertEqual(json.loads(r_s1.stdout)["figsize_in"], [6.0, 6.0])
+            r_s2 = subprocess.run(cli + ["slot", "--width", "6.0in", "--aspect", "2:1"],
+                                  capture_output=True, text=True, check=True)
+            self.assertEqual(json.loads(r_s2.stdout)["figsize_in"], [6.0, 3.0])
+            r_bad = subprocess.run(cli + ["slot", "--width", "6.0in", "--aspect", "0.67"],
+                                   capture_output=True, text=True)
+            self.assertNotEqual(r_bad.returncode, 0)
+
+    def test_resolve_labels_log_scale_annotation(self):
+        fig, ax = plt.subplots(figsize=(6.0, 3.0))
+        ax.set_xscale("log")
+        ax.set_xlim(1.0, 1000.0)
+        ax.set_ylim(0.0, 100.0)
+        ax.scatter([10.0], [50.0], s=36, color="#1F5591")
+        ax.annotate("Tight", xy=(10.0, 50.0), xytext=(0, 1), textcoords="offset points", ha="center", va="bottom")
+        moves = resolve_labels(fig, 6.0)
+        hz = scan_visual_hazards(fig, target_width_in=6.0)
+        plt.close(fig)
+        self.assertTrue(moves)
+        self.assertNotIn("text_marker_overlap", {h["kind"] for h in hz})
+
+    def test_titles_and_captions_api_and_cli(self):
+        # LaTeX escaping preserves math `$...$` and existing `\%` while escaping bare `%` and `&`
+        self.assertEqual(
+            escape_latex_text(r"Gain is 12.5% (95\% CI) for A & B with $n = 450$ cases."),
+            r"Gain is 12.5\% (95\% CI) for A \& B with $n = 450$ cases.",
+        )
+
+        # Reject missing/short title, short caption, placeholder text
+        bad_todo = FigureCaption(
+            figure="fig1", title="Valid declarative title",
+            caption="TODO replace this placeholder text with real quantitative findings and denominators across all evaluated runs.",
+        )
+        self.assertTrue(bad_todo.validate())
+        bad_short = FigureCaption(figure="fig1", title="One", caption="Too short.")
+        self.assertGreaterEqual(len(bad_short.validate()), 2)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            st = PaperStyle.modern("navy_rust_plum", width_in=6.875, aspect="2:1")
+            res = draw_budget_frontier(
+                [{"id": "a", "label": "Ours", "x": 10.0, "y": 88.5, "highlight": True},
+                 {"id": "b", "label": "Base", "x": 30.0, "y": 74.2}],
+                st, aspect="2:1",
+            )
+            cap1 = FigureCaption(
+                figure="fig1_frontier",
+                label="fig:frontier",
+                title="Accuracy and token cost on benchmark A",
+                caption=(
+                    "The star marks Ours and the circle marks Base across 500 test queries on one H100. "
+                    "Ours achieves 88.5% accuracy at 10.0 tokens versus 74.2% at 30.0 tokens for Base, "
+                    "forming the observed Pareto frontier across all comparable systems."
+                ),
+                title_zh="基准 A 上的准确率与 Token 成本",
+                caption_zh="星号表示 Ours，圆点表示 Base（500 条测试样本）。",
+            )
+            try:
+                rep = res.export(d / "figures/fig1_frontier", dpi=120, caption=cap1)
+                self.assertEqual(rep["caption"]["status"], "written")
+                tex_p = d / "captions/fig1_frontier.tex"
+                self.assertTrue(tex_p.is_file())
+                tex_s = tex_p.read_text(encoding="utf-8")
+                self.assertIn(r"\caption{\textbf{Accuracy and token cost on benchmark A.}", tex_s)
+                self.assertIn(r"88.5\%", tex_s)
+                self.assertIn(r"\label{fig:frontier}", tex_s)
+            finally:
+                plt.close(res.fig)
+
+            # Fallback loader parses hand-written .tex captions too
+            (d / "captions/fig2_manual.tex").write_text(
+                "\\caption{\\textbf{Manual LaTeX caption test.} Bars compare accuracy across four backbones with 1,000 test items each, showing consistent gains over the baseline.}\n"
+                "\\label{fig:manual}\n",
+                encoding="utf-8",
+            )
+            loaded2 = load_caption(d / "captions", "fig2_manual")
+            self.assertEqual(loaded2.title, "Manual LaTeX caption test.")
+            self.assertEqual(loaded2.label, "fig:manual")
+            self.assertEqual(loaded2.validate(), [])
+
+            # Duplicate label detection fails compile_captions and verify_captions
+            write_caption(
+                FigureCaption(
+                    figure="fig3_dup", label="fig:frontier",
+                    title="Duplicate label test case",
+                    caption="Open and filled circles show paired accuracy across 400 test cases on two models with exact source counts and units.",
+                ),
+                d / "captions",
+            )
+            with self.assertRaisesRegex(ValueError, "Duplicate LaTeX label"):
+                compile_captions(d / "captions")
+            (d / "captions/fig3_dup.json").unlink()
+            (d / "captions/fig3_dup.tex").unlink()
+            (d / "captions/fig3_dup.txt").unlink()
+
+            # Clean compile produces all_captions.tex and captions_bilingual.md
+            bundled = compile_captions(d / "captions", paper_title="Test Study")
+            self.assertEqual(bundled["n_captions"], 2)
+            self.assertIn("fig:frontier", Path(bundled["all_captions_tex"]).read_text(encoding="utf-8"))
+            self.assertIn("基准 A 上的准确率与 Token 成本", Path(bundled["captions_bilingual_md"]).read_text(encoding="utf-8"))
+
+            # verify_captions passes for covered SVG and fails for missing one
+            v_ok = verify_captions([d / "figures/fig1_frontier.svg"], d / "captions")
+            self.assertTrue(v_ok["ok"], v_ok)
+            v_miss = verify_captions([d / "figures/fig1_frontier.svg", d / "figures/fig9_missing.svg"], d / "captions")
+            self.assertFalse(v_miss["ok"])
+
+    def test_surfaces_api_cli_and_modes(self):
+        # Every built-in theme maps automatically to a luminous opposite-hue aurora gradient
+        self.assertEqual(
+            PRIMARY_SURFACES,
+            ("sky_blush_aurora", "rose_petal", "peach_sunrise", "crystal_sky", "lilac_aurora", "champagne_rose"),
+        )
+        for sf_id in PRIMARY_SURFACES:
+            sf_obj = SURFACES[sf_id]
+            self.assertTrue(sf_obj.has_gradient, sf_id)
+            self.assertEqual(sf_obj.gradient, "aurora", sf_id)
+            self.assertTrue(sf_obj.axes_bg_top_right, sf_id)
+            self.assertEqual(sf_obj.axes_bg_bottom, "#FFFFFF", sf_id)
+        for pid in ("navy_rust_plum", "indigo_amber_rose", "prussian_ochre_brick",
+                    "plum_coral_mist", "cobalt_tangerine_graphite", "rosso_corsa"):
+            st = PaperStyle.modern(theme=pid, width_in=6.875)
+            self.assertEqual(st.surface, THEME_SURFACES[pid])
+            self.assertEqual(st.canvas_bg, "#FFFFFF")
+            self.assertNotEqual(st.plot_bg, "#FFFFFF")
+            self.assertTrue(st.is_tinted_plot)
+            for hx in st.colors[:3]:
+                self.assertGreaterEqual(pair_contrast(hx, st.plot_bg)["contrast"], 2.7, f"{pid}:{hx} on {st.plot_bg}")
+                self.assertGreaterEqual(pair_contrast(st.text("label", color=hx)["color"], st.plot_bg)["contrast"], 4.5)
+
+        # Reject dark or green custom surface hexes; accept light custom hex
+        with self.assertRaises(ValueError):
+            resolve_surface("#222222")
+        with self.assertRaises(ValueError):
+            resolve_surface("#E4F5E8")
+        sf_custom = resolve_surface("#F3EFE8")
+        self.assertEqual(sf_custom.axes_bg_top, "#F3EFE8")
+        self.assertEqual(sf_custom.axes_bg_bottom, "#FFFFFF")
+        self.assertTrue(sf_custom.has_gradient)
+
+        # ColorCard with explicit surface propagates through PaperStyle.from_color_card
+        cc = make_color_card("warm_lab", hero="#1B4965", contrast="#C8553D", third="#6D597A", surface="champagne_rose")
+        st_cc = PaperStyle.from_color_card(cc, width_in=6.875)
+        self.assertEqual(st_cc.surface, "champagne_rose")
+        self.assertEqual(st_cc.plot_bg, SURFACES["champagne_rose"].axes_bg)
+
+        # All 6 luminous aurora presets + editorial paper + custom hex + white render with 0 hazards
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            for sf_name in ("sky_blush_aurora", "rose_petal", "peach_sunrise", "crystal_sky",
+                            "lilac_aurora", "champagne_rose", "editorial_aurora", "editorial_blush", "white", "#F4F1EC"):
+                st = PaperStyle.modern("navy_rust_plum", width_in=6.875, surface=sf_name)
+                res_f = draw_budget_frontier(
+                    [{"id": "a", "label": "Ours", "x": 10.0, "y": 86.0, "highlight": True},
+                     {"id": "b", "label": "Base", "x": 28.0, "y": 74.0}],
+                    st, scope_note="N = 500",
+                )
+                try:
+                    rep = res_f.export(d / f"front_{st.surface}", dpi=100, formats=("png", "svg"))
+                    self.assertTrue(rep["ok"], f"{sf_name}: {rep['visual_hazards']}")
+                    self.assertEqual(rep["visual_hazard_count"], 0, f"{sf_name}: {rep['visual_hazards']}")
+                finally:
+                    plt.close(res_f.fig)
+
+            # Render visual surface gallery + verify 0 hazards
+            r_sf = render_surface_sheet(None, width_in=6.875, out_path=d / "surfaces.png", dpi=120)
+            try:
+                hz = scan_visual_hazards(r_sf.fig, target_width_in=r_sf.width_in)
+                self.assertEqual(hz, [], f"render_surface_sheet hazards: {hz}")
+            finally:
+                plt.close(r_sf.fig)
+
+            # CLI: figctl.py surface --list and --out
+            cli = [sys.executable, str(SCRIPTS_DIR / "figctl.py")]
+            r_ls = subprocess.run(cli + ["surface", "--list"], capture_output=True, text=True, check=True)
+            data_ls = json.loads(r_ls.stdout)
+            self.assertTrue(data_ls["ok"])
+            self.assertEqual(data_ls["n_surfaces"], len(list_surfaces()))
+            r_img = subprocess.run(cli + ["surfaces", "--out", str(d / "cli_surfaces.png")], capture_output=True, text=True, check=True)
+            self.assertTrue(json.loads(r_img.stdout)["ok"])
+            self.assertTrue((d / "cli_surfaces.png").is_file())
+
+    def test_extended_10plus_color_cards_autonomous_flow(self):
+        from figkit import EXTENDED_COLOR_CARDS, list_extended_color_cards, render_extended_color_cards
+        from figkit.style import label_ink
+        ext = list_extended_color_cards()
+        self.assertEqual(len(ext), 12)
+        for cc in ext:
+            self.assertGreaterEqual(len(cc.colors), 10, cc.id)
+            self.assertEqual(cc.tier, "extended", cc.id)
+            aud = cc.audit()
+            self.assertTrue(aud["no_green_ok"], cc.id)
+            self.assertTrue(aud["hue_cap_ok"], cc.id)
+            self.assertGreaterEqual(pair_contrast(cc.hero, cc.surface_spec.axes_bg_top)["contrast"], 5.0, cc.id)
+            for slot_info in aud["text_inks"].values():
+                self.assertGreaterEqual(slot_info["text_contrast"], 4.5, f"{cc.id}:{slot_info}")
+
+        # Regression: muted chromatic ink (chroma ~0.12-0.145) preserves same hue rather than snapping to black
+        ink_muted = label_ink("#817799", on="#FCEEF4")
+        self.assertNotEqual(ink_muted, "#18181B")
+        self.assertGreaterEqual(pair_contrast(ink_muted, "#FCEEF4")["contrast"], 4.5)
+
+        # Autonomous selection via query_paper -> choose_palette(--reason) -> verify_palette -> PaperStyle
+        series_8 = ["Ours", "RivalA", "RivalB", "RivalC", "RivalD", "RivalE", "RivalF", "RivalG"]
+        q = query_paper("autoselect_study", "hero", series_8, hero="Ours")
+        self.assertIn("burgundy_slate", q["candidates"])
+        self.assertIn("indigo_lilac", q["candidates"])
+        self.assertIn("glacier_teal", q["candidates"])
+        self.assertNotIn("navy_rust_plum", q["candidates"])  # 7-slot triad skipped cleanly for 8 series!
+        rec = choose_palette(q, "burgundy_slate", reason="Tonal-luxe zero-green burgundy-slate 12-color card for 8 arms")
+        self.assertEqual(rec["selection_reason"], "Tonal-luxe zero-green burgundy-slate 12-color card for 8 arms")
+        self.assertTrue(verify_palette(rec, "autoselect_study"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            # Render extended 12-card visual sheet with 0 hazards
+            r_ext = render_extended_color_cards(None, width_in=9.0, aspect="1:1", out_path=d / "ext_cards.png", dpi=140)
+            try:
+                hz = scan_visual_hazards(r_ext.fig, target_width_in=r_ext.width_in)
+                self.assertEqual(hz, [], f"render_extended_color_cards hazards: {hz}")
+            finally:
+                plt.close(r_ext.fig)
+
+            # PaperStyle.modern & from_color_card both accept extended 10+ cards & export multi-series with 0 hazards
+            for cid in ("burgundy_slate", "indigo_lilac", "glacier_teal", "cns_coral_slate"):
+                st = PaperStyle.modern(theme=cid, width_in=6.875, aspect="2:1")
+                self.assertEqual(len(st.colors), len(EXTENDED_COLOR_CARDS[cid].colors))
+                self.assertEqual(st.surface, EXTENDED_COLOR_CARDS[cid].surface_spec.id)
+                res_mm = draw_metric_matrix(
+                    [{"label": "Bench A", "values": {"m1": {"S0": 82, "S1": 78, "S2": 75, "S3": 71, "S4": 68},
+                                                     "m2": {"S0": 91, "S1": 87, "S2": 84, "S3": 80, "S4": 77}}}],
+                    [{"key": "m1", "label": "Metric 1", "higher_better": True},
+                     {"key": "m2", "label": "Metric 2", "higher_better": True}],
+                    [{"name": f"S{i}", "color": st.colors[i], "marker": ["o", "s", "D", "^", "v"][i], "hollow": i > 0}
+                     for i in range(5)],
+                    st, focus_series="S0",
+                )
+                try:
+                    rep = res_mm.export(d / f"mm_{cid}", dpi=120, formats=("png", "svg"))
+                    self.assertTrue(rep["ok"], f"{cid}: {rep['visual_hazards']}")
+                    self.assertEqual(rep["visual_hazard_count"], 0, f"{cid}: {rep['visual_hazards']}")
+                finally:
+                    plt.close(res_mm.fig)
+
+            # CLI: colorcard --extended + palette --select <extended> --reason + palette --check
+            cli = [sys.executable, str(SCRIPTS_DIR / "figctl.py")]
+            r_ls = subprocess.run(cli + ["colorcard", "--list", "--extended"], capture_output=True, text=True, check=True)
+            self.assertEqual(json.loads(r_ls.stdout)["n_cards"], 12)
+            pal_p = d / "ext_pal.json"
+            subprocess.run(cli + [
+                "palette", "--paper-id", "autoselect_cli", "--role", "hero",
+                "--series", *series_8, "--hero", "Ours",
+                "--select", "indigo_lilac",
+                "--reason", "Rational tonal-luxe indigo-lilac 12-color palette for 8-arm study",
+                "--out", str(pal_p),
+            ], capture_output=True, text=True, check=True)
+            r_chk = subprocess.run(cli + ["palette", "--check", str(pal_p)], capture_output=True, text=True, check=True)
+            self.assertTrue(json.loads(r_chk.stdout)["ok"])
 
 
 if __name__ == "__main__":

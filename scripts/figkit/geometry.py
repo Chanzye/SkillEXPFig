@@ -15,6 +15,94 @@ import subprocess
 import tempfile
 
 SPANS = ("line", "column", "text")
+ALLOWED_ASPECTS: dict[str, float] = {"1:1": 1.0, "2:1": 2.0}  # width : height
+ASPECT_TOLERANCE: float = 0.015
+
+
+def normalize_aspect(aspect: str | float | int | None = "2:1") -> tuple[str, float]:
+    """Validate and normalize figure aspect ratio to strictly '1:1' (1.0) or '2:1' (2.0)."""
+    if aspect is None:
+        return "2:1", 2.0
+    if isinstance(aspect, str):
+        key = aspect.strip().lower().replace("：", ":")
+        aliases = {"1:1": "1:1", "1": "1:1", "square": "1:1", "2:1": "2:1", "2": "2:1", "wide": "2:1"}
+        if key in aliases:
+            canon = aliases[key]
+            return canon, ALLOWED_ASPECTS[canon]
+        raise ValueError(f"Unsupported aspect ratio '{aspect}'. Only strict '1:1' and '2:1' (width:height) are allowed.")
+    if isinstance(aspect, (int, float)) and not isinstance(aspect, bool) and math.isfinite(float(aspect)):
+        val = float(aspect)
+        for canon, target in ALLOWED_ASPECTS.items():
+            if abs(val - target) <= ASPECT_TOLERANCE:
+                return canon, target
+    raise ValueError(f"Unsupported aspect ratio {aspect!r}. Only strict '1:1' (1.0) and '2:1' (2.0) are allowed.")
+
+
+def aspect_height(width_in: float, aspect: str | float | None = "2:1") -> float:
+    """Compute exact physical height in inches for a width and canonical aspect ('1:1' or '2:1')."""
+    w = inches(width_in)
+    _, ratio = normalize_aspect(aspect)
+    return w / ratio
+
+
+def check_aspect_ratio(width_in: float, height_in: float, *, tol: float = ASPECT_TOLERANCE) -> dict:
+    """Check whether physical (width, height) strictly matches 1:1 or 2:1 within tolerance."""
+    if not (math.isfinite(width_in) and math.isfinite(height_in) and width_in > 0 and height_in > 0):
+        raise ValueError("Figure width and height must be positive and finite")
+    actual = float(width_in) / float(height_in)
+    matched = None
+    for canon, target in ALLOWED_ASPECTS.items():
+        if abs(actual - target) <= tol:
+            matched = canon
+            break
+    return {
+        "ok": matched is not None,
+        "width_in": round(float(width_in), 4),
+        "height_in": round(float(height_in), 4),
+        "actual_ratio": round(actual, 4),
+        "matched_aspect": matched,
+        "allowed": list(ALLOWED_ASPECTS),
+    }
+
+
+def resolve_figure_height(
+    width_in: float,
+    *,
+    aspect: str | float | None = None,
+    height_in: float | None = None,
+    default_aspect: str = "2:1",
+) -> tuple[float, str]:
+    """Resolve and strictly enforce 1:1 or 2:1 figure height from aspect and/or height_in."""
+    w = inches(width_in)
+    if aspect is not None:
+        canon, ratio = normalize_aspect(aspect)
+        target_h = w / ratio
+        if height_in is not None:
+            h_val = float(height_in)
+            if not math.isfinite(h_val) or h_val <= 0:
+                raise ValueError("height_in must be positive and finite")
+            chk = check_aspect_ratio(w, h_val)
+            if chk["matched_aspect"] != canon:
+                raise ValueError(
+                    f"height_in={h_val:.4f} contradicts aspect='{canon}' for width_in={w:.4f} "
+                    f"(expected height_in={target_h:.4f})."
+                )
+            return h_val, canon
+        return target_h, canon
+    if height_in is not None:
+        h_val = float(height_in)
+        if not math.isfinite(h_val) or h_val <= 0:
+            raise ValueError("height_in must be positive and finite")
+        chk = check_aspect_ratio(w, h_val)
+        if not chk["ok"]:
+            raise ValueError(
+                f"height_in={h_val:.4f} for width_in={w:.4f} gives aspect ratio {chk['actual_ratio']:.3f}:1, "
+                f"violating the strict 1:1 or 2:1 policy. Use aspect='1:1' (height_in={w:.4f}) "
+                f"or aspect='2:1' (height_in={w / 2.0:.4f})."
+            )
+        return h_val, str(chk["matched_aspect"])
+    canon, ratio = normalize_aspect(default_aspect)
+    return w / ratio, canon
 
 
 # ---------------------------------------------------------------------------
@@ -83,20 +171,22 @@ def print_slot(*, log=None, span=None, width=None, provisional=None, fraction: f
     )
 
 
-def canvas(width, *, nrows: int = 1, ncols: int = 1, ratio: float = 0.67,
-           margins=(35, 30, 12, 22), gap=(24, 26)) -> tuple[float, float]:
-    """Return (width, height) inches at print scale, accounting for gutters outside data frames."""
+def canvas(width, *, nrows: int = 1, ncols: int = 1, aspect: str | float | None = "2:1",
+           ratio: float | None = None, margins=(35, 30, 12, 22), gap=(24, 26)) -> tuple[float, float]:
+    """Return exact (width, height) inches obeying strict 1:1 or 2:1 figure aspect ratio."""
     w = inches(width)
     if not all(isinstance(n, int) and n > 0 for n in (nrows, ncols)):
         raise ValueError("Use positive integer row and column counts")
-    if not math.isfinite(ratio) or ratio <= 0 or any(not math.isfinite(n) or n < 0 for n in (*margins, *gap)):
-        raise ValueError("Use a positive panel aspect and nonnegative finite margins")
+    if any(not math.isfinite(n) or n < 0 for n in (*margins, *gap)):
+        raise ValueError("Use nonnegative finite margins and gutters")
     l, b, r, t = margins
     dx, dy = gap
     panel = (72.0 * w - l - r - dx * (ncols - 1)) / ncols
     if panel <= 0:
         raise ValueError("No space for data after margins. Reflow or use the full text width.")
-    return w, (b + t + panel * ratio * nrows + dy * (nrows - 1)) / 72.0
+    spec = ratio if ratio is not None else aspect
+    _, ar = normalize_aspect(spec)
+    return w, w / ar
 
 
 def fit_traces(ax, lines, *, focus=None, reference=None, target_width_in=None) -> dict:

@@ -223,7 +223,7 @@ def resolve_labels(fig, width, *, max_moves=5):
         return Counter((i['kind'],i.get('text'),tuple(i.get('objects',()))) for i in issues)
     issues = scan()
     moves = []
-    allowed = {'text_marker_overlap','text_text_overlap','text_crowding','text_spine_crossing'}
+    allowed = {'text_marker_overlap','text_text_overlap','text_crowding','text_spine_crossing','leader_crosses_text'}
     unit = fig.bbox.width / (72 * width)
     for _ in range(max_moves):
         targets = {name for issue in issues if issue['kind'] in allowed
@@ -251,8 +251,11 @@ def resolve_labels(fig, width, *, max_moves=5):
                     delta = np.array([dx,dy]) * radius / np.hypot(dx,dy)
                     try:
                         for b,pos in zip(bundle,original):
-                            tr = b.get_transform()
-                            b.set_position(tr.inverted().transform(tr.transform(pos)+delta*unit))
+                            if isinstance(b, Annotation) and b.anncoords == 'offset points':
+                                b.set_position((float(pos[0]) + float(delta[0]), float(pos[1]) + float(delta[1])))
+                            else:
+                                tr = b.get_transform()
+                                b.set_position(tr.inverted().transform(tr.transform(pos)+delta*unit))
                         trial = scan()
                         if signature(trial) < before:
                             issues = trial

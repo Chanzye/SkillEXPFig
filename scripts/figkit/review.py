@@ -16,7 +16,9 @@ import tempfile
 from typing import Sequence
 import xml.etree.ElementTree as ET
 
+from .captions import verify_captions
 from .export import verify_rendered_figure
+from .geometry import check_aspect_ratio
 from .layout import inspect_print
 from .palette import verify_palette
 from .registry import check_choices
@@ -130,6 +132,29 @@ def _load_distribution(path: Path, digest: str, width: float | None):
         return dict(status="invalid", hints=["Stale or invalid anchor measurements; re-export figure."])
 
 
+def _svg_dimensions_in(root) -> tuple[float | None, float | None]:
+    unit_to_in = {"mm": 1.0 / 25.4, "cm": 1.0 / 2.54, "in": 1.0, "pt": 1.0 / 72.0, "pc": 1.0 / 6.0, "px": 1.0 / 96.0}
+    def _parse(attr: str | None) -> float | None:
+        if not attr:
+            return None
+        m = re.fullmatch(r"\s*([0-9]+(?:\.[0-9]+)?)\s*(mm|cm|in|pt|pc|px)?\s*", attr)
+        if not m:
+            return None
+        return float(m[1]) * unit_to_in.get(m[2] or "px", 1.0 / 96.0)
+    w, h = _parse(root.get("width")), _parse(root.get("height"))
+    if w and h and w > 0 and h > 0:
+        return w, h
+    vb = root.get("viewBox", "").replace(",", " ").split()
+    if len(vb) == 4:
+        try:
+            vw, vh = float(vb[2]), float(vb[3])
+            if vw > 0 and vh > 0:
+                return vw / 72.0, vh / 72.0
+        except ValueError:
+            pass
+    return None, None
+
+
 def inspect_svg(path: Path, target_width_in: float | None = None):
     """Inspect one SVG alongside its .distribution.json, .geometry_report.json, and matching .pdf."""
     data = path.read_bytes()
@@ -139,9 +164,14 @@ def inspect_svg(path: Path, target_width_in: float | None = None):
     items = list(_labels(root))
     numeric = [(n, p) for n, s, axis, p in items if not axis and reading(s)]
     points = [p for _, p in numeric if p is not None]
+    svg_w, svg_h = _svg_dimensions_in(root)
+    ar_chk = check_aspect_ratio(svg_w, svg_h) if (svg_w and svg_h) else {"ok": False, "actual_ratio": None, "matched_aspect": None}
     result = dict(
         file=path.name, sha256=hashlib.sha256(data).hexdigest(),
         labels=len(items), numeric_labels=len(numeric),
+        aspect_ratio=ar_chk["actual_ratio"],
+        aspect_matched=ar_chk["matched_aspect"],
+        aspect_ok=ar_chk["ok"],
         **_alignment(points, root),
     )
     result["print"] = inspect_print(path, target_width_in)
@@ -235,9 +265,28 @@ def verify_portfolio(
     allow_hazards: bool = False,
     require_data: bool = True,
     allow_green: bool = False,
+    captions_dir: Path | None = None,
+    require_captions: bool = False,
 ) -> dict:
-    """One-shot verification gate: choices + palette + zero green + visual hazards + Type 3 fonts + distribution."""
+    """One-shot verification gate: choices + palette + zero green + 17 checks + data + captions + Type 3 fonts."""
+    # Resolve captions directory up front so proof.html can display each figure's bold title & caption
+    eff_cap_dir: Path | None = Path(captions_dir) if captions_dir is not None else None
+    if eff_cap_dir is None and svgs:
+        sib = Path(svgs[0]).parent.parent / "captions"
+        same = Path(svgs[0]).parent / "captions"
+        if sib.is_dir():
+            eff_cap_dir = sib
+        elif same.is_dir():
+            eff_cap_dir = same
+        elif require_captions:
+            eff_cap_dir = sib
+
+    caption_status = None
+    if eff_cap_dir is not None and (eff_cap_dir.is_dir() or require_captions):
+        caption_status = verify_captions(svgs, eff_cap_dir)
+
     results, cards = [], []
+    cap_map = caption_status["captions"] if caption_status else {}
     for p in svgs:
         info, views = inspect_svg(p, width_in)
         results.append(info)
@@ -250,14 +299,21 @@ def verify_portfolio(
         size = pr.get("width_in")
         w_st = f' style="--print-size:{size * 96:g}px"' if size else ""
         hz_cnt = len(info["visual_hazards"])
-        stats = f'{size:.2f} in · hazards {hz_cnt} · dist {info["distribution"]["status"]}' if size else f'hazards {hz_cnt}'
+        stats = f'{size:.2f} in · {info.get("aspect_matched") or "bad-ar"} · hazards {hz_cnt} · dist {info["distribution"]["status"]}' if size else f'hazards {hz_cnt}'
         stats += " · data " + info["data_status"]
         if "geometry_error" in info:
             stats = "Geometry unverified · data " + info["data_status"]
+        cap_rec = cap_map.get(Path(p).stem)
+        cap_html = ""
+        if cap_rec:
+            t_s = escape(cap_rec["title"].rstrip(".")) + "."
+            c_s = escape(cap_rec["caption"])
+            l_s = escape(cap_rec["label"])
+            cap_html = f'<p style="margin:6px 0 10px;font-size:13.5px;line-height:1.45;color:#18181B"><b>{t_s}</b> {c_s} <small style="color:#64748B">[{l_s}]</small></p>'
         hints = escape(" ".join(info["review_hints"]))
         cards.append(
             f'<article{w_st}><header><b>{name}</b><small>{stats}</small></header>'
-            f'<figure>{imgs}</figure>' + (f'<footer>{hints}</footer>' if hints else '') + '</article>'
+            f'<figure>{imgs}</figure>' + cap_html + (f'<footer>{hints}</footer>' if hints else '') + '</article>'
         )
 
     errors: list[str] = []
@@ -273,6 +329,10 @@ def verify_portfolio(
             errors.append(f"{item['file']}: unresolved geometry candidates")
         if require_data and item["visual_hazards"]:
             errors.append(f"{item['file']}: unresolved visual hazards")
+        if not item.get("aspect_ok"):
+            errors.append(
+                f"{item['file']}: aspect ratio {item.get('aspect_ratio')}:1 violates strict 1:1 or 2:1 policy"
+            )
     portfolio = None
     if choices_path is not None:
         try:
@@ -306,6 +366,9 @@ def verify_portfolio(
     type3_errs = [f"{r['file']}: PDF has Type 3 font(s)" for r in results if r.get("pdf_type3_fonts")]
     errors.extend(type3_errs)
 
+    if caption_status is not None and not caption_status["ok"] and (require_captions or captions_dir is not None):
+        errors.extend(f"caption: {e}" for e in caption_status["errors"])
+
     measured = sum(r["distribution"]["status"] == "measured" for r in results)
     total_hazards = sum(len(r.get("visual_hazards", [])) for r in results)
     report = {
@@ -313,12 +376,15 @@ def verify_portfolio(
         "n_figures": len(results),
         "data_checked": bool(results) and all(r["data_status"] == "matched" for r in results),
         "require_data": require_data,
+        "captions_checked": bool(caption_status and caption_status["ok"]),
+        "require_captions": require_captions,
         "figures_with_measurements": measured,
         "total_visual_hazards": total_hazards,
         "error_visual_hazards": len(err_hazards),
         "type3_pdf_count": len(type3_errs),
         "portfolio": portfolio,
         "palette": palette_status,
+        "captions": caption_status,
         "errors": errors,
         "figures": results,
     }

@@ -30,7 +30,7 @@ from .audit import _segment_box, _segment_intersection
 from .style import PAPER, contrast, luminance
 
 
-def _rgba_over_white(color, alpha_override=None) -> tuple[float, float, float, float] | None:
+def _rgba_over_bg(color, alpha_override=None, bg_rgb: tuple[float, float, float] = (1.0, 1.0, 1.0)) -> tuple[float, float, float, float] | None:
     if color is None:
         return None
     if isinstance(color, str) and color.lower() in ("none", ""):
@@ -43,10 +43,15 @@ def _rgba_over_white(color, alpha_override=None) -> tuple[float, float, float, f
         a = a * float(alpha_override)
     if a <= 0.01:
         return None
-    rr = r * a + 1.0 * (1.0 - a)
-    gg = g * a + 1.0 * (1.0 - a)
-    bb = b * a + 1.0 * (1.0 - a)
-    return (rr, gg, bb, a)
+    br, bg, bb = bg_rgb
+    rr = r * a + br * (1.0 - a)
+    gg = g * a + bg * (1.0 - a)
+    bb_out = b * a + bb * (1.0 - a)
+    return (rr, gg, bb_out, a)
+
+
+def _rgba_over_white(color, alpha_override=None) -> tuple[float, float, float, float] | None:
+    return _rgba_over_bg(color, alpha_override, (1.0, 1.0, 1.0))
 
 
 def _to_hex(rgb: tuple[float, float, float]) -> str:
@@ -61,7 +66,8 @@ def _has_opaque_halo(text: Text) -> tuple[bool, str | None]:
     bp = text.get_bbox_patch()
     if bp is None or not bp.get_visible():
         return False, None
-    fc = _rgba_over_white(bp.get_facecolor(), bp.get_alpha())
+    # Note: Matplotlib's bp.get_facecolor() already incorporates bp.get_alpha().
+    fc = _rgba_over_white(bp.get_facecolor())
     if fc is None or fc[3] < 0.82:
         return False, None
     return True, _to_hex(fc[:3])
@@ -134,14 +140,20 @@ def _shrink_segment(a: list[float], b: list[float], trim_pt: float) -> tuple[lis
     return ([a[0] + ux * trim_pt, a[1] + uy * trim_pt], [b[0] - ux * trim_pt, b[1] - uy * trim_pt])
 
 
-def _is_faint_grid_line(line) -> bool:
+def _is_faint_grid_line(line, bg_hex: str = PAPER) -> bool:
     lw = float(line.get_linewidth() or 0.0)
-    col = _rgba_over_white(line.get_color(), line.get_alpha())
+    bg_rgb = to_rgba(bg_hex)[:3]
+    col = _rgba_over_bg(line.get_color(), line.get_alpha(), bg_rgb)
     if col is None:
         return True
-    lum = luminance(_to_hex(col[:3]))
-    # Faint structural gridlines (e.g. #D7DFE6, lum ~0.73, lw <= 0.65)
-    return lw <= 0.65 and lum >= 0.65
+    hx = _to_hex(col[:3])
+    lum = luminance(hx)
+    # Faint structural gridlines on white (#D7DFE6, lw<=0.65) OR crisp white gridlines on tinted plot panels
+    if lw <= 0.65 and lum >= 0.65:
+        return True
+    if lw <= 1.25 and lum >= 0.85 and contrast(hx, bg_hex) < 1.38:
+        return True
+    return False
 
 
 def _is_dashed_or_dotted(line) -> bool:
@@ -239,20 +251,51 @@ def scan_visual_hazards(fig, *, target_width_in: float | None = None, boxes=None
             "pair_group": getattr(t, "_pmf_pair_group", None),
         })
 
-    # Gather visible Patches per axes (skipping axes.patch backgrounds & legend frames)
+    # Gather visible Patches per axes (skipping axes.patch backgrounds, legend frames, & architectural backdrop plates)
+    fig_bg_rgba = _rgba_over_white(fig.patch.get_facecolor(), fig.patch.get_alpha())
+    fig_bg_rgb = fig_bg_rgba[:3] if fig_bg_rgba else (1.0, 1.0, 1.0)
+    fig_bg_hex = _to_hex(fig_bg_rgb)
+    ax_bg_map: dict[int, tuple[tuple[float, float, float], str]] = {}
+    for ax in fig.axes:
+        afc = _rgba_over_bg(ax.patch.get_facecolor(), ax.patch.get_alpha(), fig_bg_rgb)
+        argb = afc[:3] if afc else fig_bg_rgb
+        ax_bg_map[id(ax)] = (argb, _to_hex(argb))
+
     bg_patch_ids = {id(fig.patch)} | {id(ax.patch) for ax in fig.axes}
     for leg in list(fig.legends) + [a.get_legend() for a in fig.axes if a.get_legend() is not None]:
         bg_patch_ids.add(id(leg.get_frame()))
     text_bbox_ids = {id(t["artist"].get_bbox_patch()) for t in texts if t["artist"].get_bbox_patch() is not None}
 
+    backdrop_plates: list[dict[str, Any]] = []
     patches_info: list[dict[str, Any]] = []
     for ai, ax in enumerate(fig.axes):
         if not ax.get_visible():
             continue
+        ax_rgb, ax_hex = ax_bg_map.get(id(ax), (fig_bg_rgb, fig_bg_hex))
         for pi, patch in enumerate(ax.patches):
             if id(patch) in bg_patch_ids or id(patch) in text_bbox_ids or not patch.get_visible():
                 continue
             if patch.get_alpha() == 0:
+                continue
+            if getattr(patch, "_pmf_is_backdrop", False):
+                try:
+                    pb = patch.get_window_extent(renderer)
+                except Exception:
+                    continue
+                if np.isfinite(pb.extents).all() and pb.width > 0 and pb.height > 0:
+                    fc_b = _rgba_over_bg(patch.get_facecolor(), patch.get_alpha(), ax_rgb)
+                    if fc_b is None:
+                        fallback_hx = getattr(patch, "_pmf_backdrop_hex", None)
+                        if fallback_hx:
+                            fc_b = _rgba_over_bg(fallback_hx, 1.0, ax_rgb)
+                    if fc_b is not None:
+                        backdrop_plates.append({
+                            "ax": ax,
+                            "bbox": to_rect(pb),
+                            "rgb": fc_b[:3],
+                            "hex": _to_hex(fc_b[:3]),
+                            "zorder": float(patch.get_zorder()),
+                        })
                 continue
             try:
                 pb = patch.get_window_extent(renderer)
@@ -261,8 +304,14 @@ def scan_visual_hazards(fig, *, target_width_in: float | None = None, boxes=None
             if not np.isfinite(pb.extents).all() or pb.width <= 0 or pb.height <= 0:
                 continue
             prect = to_rect(pb)
-            fc = _rgba_over_white(patch.get_facecolor(), patch.get_alpha())
-            ec = _rgba_over_white(patch.get_edgecolor(), patch.get_alpha())
+            # Composite patch over enclosing backdrop plate if present, else axes facecolor
+            base_rgb = ax_rgb
+            p_ctr = _box_center(prect)
+            for bp in backdrop_plates:
+                if bp["ax"] is ax and _point_in_box(p_ctr, bp["bbox"], tol=0.2):
+                    base_rgb = bp["rgb"]
+            fc = _rgba_over_bg(patch.get_facecolor(), patch.get_alpha(), base_rgb)
+            ec = _rgba_over_bg(patch.get_edgecolor(), patch.get_alpha(), base_rgb)
             lw = float(patch.get_linewidth() or 0.0)
             hatch = patch.get_hatch() or ""
             fc_hex = _to_hex(fc[:3]) if fc else None
@@ -273,7 +322,7 @@ def scan_visual_hazards(fig, *, target_width_in: float | None = None, boxes=None
                 not is_arc
                 and not hatch
                 and (ec is None or lw <= 0.1)
-                and fc_lum >= 0.87
+                and (fc_lum >= 0.82 or (fc is not None and fc[3] <= 0.12 and fc_lum >= 0.72))
             )
             patches_info.append({
                 "id": f"patch_{ai}_{pi}",
@@ -297,11 +346,13 @@ def scan_visual_hazards(fig, *, target_width_in: float | None = None, boxes=None
     for ai, ax in enumerate(fig.axes):
         if not ax.get_visible():
             continue
+        ax_rgb, ax_hex = ax_bg_map.get(id(ax), (fig_bg_rgb, fig_bg_hex))
+        ax_bgs = {ax_hex, fig_bg_hex} | {bp["hex"] for bp in backdrop_plates if bp["ax"] is ax}
         for li, line in enumerate(ax.lines):
             if not line.get_visible() or line.get_alpha() == 0:
                 continue
             lw = float(line.get_linewidth() or 0.0)
-            if lw <= 0.05 or _is_faint_grid_line(line):
+            if lw <= 0.05 or any(_is_faint_grid_line(line, bgh) for bgh in ax_bgs):
                 continue
             xy = line.get_xydata()
             if len(xy) < 2:
@@ -388,6 +439,23 @@ def scan_visual_hazards(fig, *, target_width_in: float | None = None, boxes=None
                         "contrast": round(c_ratio, 2),
                         "message": f"Text '{t['text']}' ({t['ink_hex']}) inside patch {top_p['id']} ({top_p['fc_hex']}) has contrast {c_ratio:.2f}:1 (< 4.5:1).",
                     })
+        else:
+            # Verify text contrast against the actual surface background (enclosing backdrop plate, axes, or figure)
+            surf_hex = ax_bg_map.get(id(t["ax"]), (fig_bg_rgb, fig_bg_hex))[1] if t["ax"] is not None else fig_bg_hex
+            enc_bp = [bp for bp in backdrop_plates if bp["ax"] is t["ax"] and _point_in_box(t["center"], bp["bbox"], tol=0.2)]
+            if enc_bp:
+                surf_hex = max(enc_bp, key=lambda b: b["zorder"])["hex"]
+            c_ratio = contrast(t["ink_hex"], surf_hex)
+            if c_ratio < 4.5:
+                hazards.append({
+                    "kind": "text_low_contrast",
+                    "severity": "error",
+                    "text": t["text"],
+                    "ink": t["ink_hex"],
+                    "background": surf_hex,
+                    "contrast": round(c_ratio, 2),
+                    "message": f"Text '{t['text']}' ({t['ink_hex']}) on surface '{surf_hex}' has contrast {c_ratio:.2f}:1 (< 4.5:1).",
+                })
 
     # ---- CHECK 3: Text sliced by visible data lines / reference lines / trapezoid edges ----
     for t in texts:
@@ -440,8 +508,8 @@ def scan_visual_hazards(fig, *, target_width_in: float | None = None, boxes=None
                 continue
             if p["is_subtle_band"]:
                 continue
-            # White halo cleanly exempts hatched regions, not solid ribbons/arcs/bars
-            if t["has_halo"] and p["hatch"]:
+            # White/surface halo cleanly exempts hatched regions and background grid arcs, not solid ribbons/data arcs/bars
+            if t["has_halo"] and (p["hatch"] or getattr(p["artist"], "_pmf_is_grid", False)):
                 continue
             # If text is cleanly inside a simple Rectangle/FancyBboxPatch (e.g. bar label or pill), skip
             if isinstance(p["artist"], (Rectangle, FancyBboxPatch)) and _box_contains(p["bbox"], t["ink_box"], tol=0.2):
@@ -617,10 +685,18 @@ def scan_visual_hazards(fig, *, target_width_in: float | None = None, boxes=None
     # ---- CHECK 8: Spaghetti crossing tangle (dense steep line-line crossings in narrow bands) ----
     lines_by_ax: dict[int, list[dict[str, Any]]] = {}
     for ln in lines_info:
-        # Exclude white halo underpaints and pure horizontal/vertical reference lines
-        col_rgba = _rgba_over_white(ln["artist"].get_color(), ln["artist"].get_alpha())
-        if col_rgba is not None and luminance(_to_hex(col_rgba[:3])) >= 0.96:
+        # Exclude crossing-halo underpaints (white or matching tinted surface) and pure horizontal/vertical reference lines
+        if getattr(ln["artist"], "_pmf_halo", False):
             continue
+        ax_rgb_l, ax_hex_l = ax_bg_map.get(id(ln["ax"]), (fig_bg_rgb, fig_bg_hex))
+        col_rgba = _rgba_over_bg(ln["artist"].get_color(), ln["artist"].get_alpha(), ax_rgb_l)
+        if col_rgba is not None:
+            col_hex = _to_hex(col_rgba[:3])
+            if luminance(col_hex) >= 0.96:
+                continue
+            local_bgs = [ax_rgb_l, fig_bg_rgb] + [bp["rgb"] for bp in backdrop_plates if bp["ax"] is ln["ax"]]
+            if any(max(abs(a - b) for a, b in zip(col_rgba[:3], brgb)) < 0.035 for brgb in local_bgs):
+                continue
         pts = ln["pts"]
         dx_tot = abs(pts[-1][0] - pts[0][0])
         dy_tot = abs(pts[-1][1] - pts[0][1])
@@ -711,19 +787,21 @@ def scan_visual_hazards(fig, *, target_width_in: float | None = None, boxes=None
                 "message": f"Text '{t['text']}' extends {overflow:.1f} pt outside the figure canvas.",
             })
 
-    # ---- CHECK 10: More than 3 chromatic hue families in one figure ----
-    fam = chromatic_hue_families(fig)
-    if len(fam) > MAX_CHROMATIC_HUES:
-        hazards.append({
-            "kind": "hue_overload",
-            "severity": "error",
-            "hue_families": fam,
-            "message": (
-                f"{len(fam)} chromatic hue families {fam} in one figure (max {MAX_CHROMATIC_HUES}). "
-                "Keep hero/contrast/third from the locked triad; put remaining categories on the theme "
-                "neutrals (style.colors[3:]) and separate them with markers, dashes, or direct labels."
-            ),
-        })
+    # ---- CHECK 10: Chromatic hue cap (3 for triads; extended 10+ color cards inherit their curated hue cap) ----
+    if not getattr(fig, "_pmf_is_swatchbook", False):
+        fam = chromatic_hue_families(fig)
+        max_hues = int(getattr(fig, "_pmf_max_chromatic_hues", MAX_CHROMATIC_HUES))
+        if len(fam) > max_hues:
+            hazards.append({
+                "kind": "hue_overload",
+                "severity": "error",
+                "hue_families": fam,
+                "message": (
+                    f"{len(fam)} chromatic hue families {fam} in one figure (max {max_hues}). "
+                    "Keep hero/contrast/third from the locked triad or curated color card; put remaining categories "
+                    "on neutrals (style.colors[3:]) and separate them with markers, dashes, or direct labels."
+                ),
+            })
 
     # ---- CHECK 11: Text crowding (unrelated non-tick labels closer than 2.0 pt / 1.5 pt) ----
     for i in range(len(texts)):
@@ -854,6 +932,25 @@ def scan_visual_hazards(fig, *, target_width_in: float | None = None, boxes=None
                     })
                     break
 
+    # ---- CHECK 17: Strict 1:1 or 2:1 figure aspect ratio ----
+    from .geometry import check_aspect_ratio
+    ar_chk = check_aspect_ratio(float(fig.get_figwidth()), float(fig.get_figheight()))
+    if not ar_chk["ok"]:
+        w_f, h_f = float(fig.get_figwidth()), float(fig.get_figheight())
+        hazards.append({
+            "kind": "aspect_ratio_violation",
+            "severity": "error",
+            "width_in": ar_chk["width_in"],
+            "height_in": ar_chk["height_in"],
+            "aspect_ratio": ar_chk["actual_ratio"],
+            "allowed_aspects": ar_chk["allowed"],
+            "message": (
+                f"Figure aspect ratio {w_f:.3f}:{h_f:.3f} ({ar_chk['actual_ratio']:.3f}:1) violates the strict "
+                f"1:1 or 2:1 policy. For width_in={w_f:.3f}, use height_in={w_f:.3f} (aspect='1:1') "
+                f"or height_in={w_f / 2.0:.4f} (aspect='2:1')."
+            ),
+        })
+
     return hazards
 
 
@@ -883,7 +980,10 @@ def chromatic_hue_families(fig, *, chroma_min: float = 0.2, merge_deg: float = 2
                 continue
             cols.append(tuple(float(v) for v in row[:3]))
 
+    skip_bg_ids = {id(fig.patch)} | {id(ax.patch) for ax in fig.axes}
     for art in fig.findobj():
+        if id(art) in skip_bg_ids or getattr(art, "_pmf_is_backdrop", False):
+            continue
         if not getattr(art, "get_visible", lambda: True)():
             continue
         if isinstance(art, Line2D):

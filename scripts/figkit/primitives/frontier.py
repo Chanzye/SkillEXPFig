@@ -7,7 +7,7 @@ from matplotlib.colors import to_rgba
 import matplotlib.pyplot as plt
 import numpy as np
 
-from ..geometry import dist_from_axes
+from ..geometry import dist_from_axes, resolve_figure_height
 from ..audit import observed_pareto_front
 from ..style import GLASS, GRID, INK, MUTED, PAPER, PaperStyle, blend, glass, label_ink
 from .canvas import RenderResult, _txt
@@ -17,7 +17,8 @@ def draw_budget_frontier(
     points: Sequence[Mapping[str, Any]],
     style: PaperStyle,
     *,
-    height_in: float = 3.90,
+    aspect: str | None = None,
+    height_in: float | None = None,
     x_label: str = "Cost",
     y_label: str = "Score",
     log_x: bool = True,
@@ -40,9 +41,11 @@ def draw_budget_frontier(
     if not points:
         raise ValueError("points cannot be empty")
     c_focus = focus_color or style.colors[0]
+    default_aspect = "1:1" if style.width_in < 4.5 else style.aspect
+    h_in, matched_aspect = resolve_figure_height(style.width_in, aspect=aspect, height_in=height_in, default_aspect=default_aspect)
     with mpl.rc_context(style.rc()):
-        fig = plt.figure(figsize=(style.width_in, height_in))
-        h_pt = height_in * 72.0
+        fig = plt.figure(figsize=(style.width_in, h_in))
+        h_pt = h_in * 72.0
         top_m = 52 if (title or right_note) else 38
         if span_bracket:
             top_m = max(top_m, 58)
@@ -94,10 +97,10 @@ def draw_budget_frontier(
             else:
                 where = "pre"
                 step_x, step_y = [xlim[0]] + ex[::-1], [ey[-1]] + ey[::-1]
-            ax.step(step_x, step_y, where=where, color=c_focus, linewidth=1.85, zorder=4)
+            ax.step(step_x, step_y, where=where, color=c_focus, linewidth=1.25, zorder=4)
             fill_base = ylim[0] if higher_y_better else ylim[1]
             ax.fill_between(step_x, fill_base, step_y, step=where,
-                            facecolor=to_rgba(c_focus, 0.065), edgecolor="none", zorder=1)
+                            facecolor=to_rgba(c_focus, 0.055), edgecolor="none", zorder=1)
 
         if pareto_zone is not None:
             px0, py0, pw, ph = pareto_zone
@@ -111,10 +114,10 @@ def draw_budget_frontier(
                 style.hero_star(ax, x, y, color=col, size=118.0, halo=False, zorder=7.0)
             elif on_front:
                 sz = 42 if p.get("highlight") else 36
-                ax.scatter([x], [y], s=sz, marker=p.get("marker", "s"), facecolor=col, edgecolor=PAPER, linewidth=0.80, zorder=6)
+                ax.scatter([x], [y], s=sz, marker=p.get("marker", "s"), facecolor=col, edgecolor=style.seam_color, linewidth=0.55, zorder=6)
             else:
                 ax.scatter([x], [y], s=24, marker=p.get("marker", "o"),
-                           facecolor=to_rgba(col, 0.72), edgecolor=to_rgba(INK, 0.55), linewidth=0.60, zorder=5)
+                           facecolor=to_rgba(col, 0.72), edgecolor=to_rgba(INK, 0.45), linewidth=0.48, zorder=5)
             ax.collections[-1]._pmf_id = p.get("id")
             lbl = p.get("label")
             if lbl:
@@ -146,12 +149,12 @@ def draw_budget_frontier(
             ax_ref.set_ylim(*ylim)
             ax_ref.set_xticks([0.5])
             ax_ref.set_xticklabels(["Ref.\n(0 cost)"])
-            ax_ref.axvline(0.98, color=GRID, linestyle=(0, (3, 3)), linewidth=0.95, zorder=2)
+            ax_ref.axvline(0.98, color=style.divider_color, linestyle=(0, (3, 3)), linewidth=0.65, zorder=2)
             ax_ref.set_ylabel(y_label)
             for ref in references:
                 ry = float(ref["y"])
                 rcol = ref.get("color", MUTED)
-                ax_ref.scatter([0.48], [ry], s=44, marker="D", facecolor=PAPER, edgecolor=rcol, linewidth=1.45, zorder=6)
+                ax_ref.scatter([0.48], [ry], s=42, marker="D", facecolor=style.plot_bg, edgecolor=rcol, linewidth=0.95, zorder=6)
                 ax_ref.collections[-1]._pmf_id = ref.get("id")
                 ax_ref.annotate(ref["label"], xy=(0.48, ry), xytext=(0, 8), textcoords="offset points",
                                 ha="center", va="bottom", zorder=8, **_txt(style, "tick", color=rcol, bold=False))
@@ -171,9 +174,9 @@ def draw_budget_frontier(
             axes_map["references"] = ax_ref
         return RenderResult(
             fig=fig, axes=axes_map, archetype="budget_frontier",
-            width_in=style.width_in, height_in=height_in,
+            width_in=style.width_in, height_in=h_in,
             panels_dist={"frontier": d_rep},
-            meta={"frontier_points": env_pts, "n_points": len(points)},
+            meta={"frontier_points": env_pts, "n_points": len(points), "aspect": matched_aspect, "aspect_ratio": round(style.width_in / h_in, 4)},
         )
 
 
@@ -183,7 +186,8 @@ def draw_dual_track(
     bottom_values: Sequence[float],
     style: PaperStyle,
     *,
-    height_in: float = 4.10,
+    aspect: str | None = None,
+    height_in: float | None = None,
     top_label: str = "Primary score",
     bottom_label: str = "Secondary / shift",
     top_colors: Sequence[str] | None = None,
@@ -198,6 +202,7 @@ def draw_dual_track(
     right_note: str | None = None,
     legend_entries: Sequence[Mapping[str, Any]] = (),
     focus_index: int | None | str = "auto",
+    focus_indices: Sequence[int] | None = None,
     groups: Sequence[Mapping[str, Any]] = (),
     top_totals: Sequence[float] | None = None,
     top_sublabels: Sequence[str] | None = None,
@@ -224,11 +229,15 @@ def draw_dual_track(
     if bottom_pairs is not None and (np.shape(bottom_pairs) != (n, 2) or not np.isfinite(bottom_pairs).all()):
         raise ValueError("Expected two finite values per category")
 
+    default_aspect = "1:1" if style.width_in < 4.5 else style.aspect
+    h_in, matched_aspect = resolve_figure_height(style.width_in, aspect=aspect, height_in=height_in, default_aspect=default_aspect)
     with mpl.rc_context(style.rc()):
-        fig = plt.figure(figsize=(style.width_in, height_in))
-        h_pt = height_in * 72.0
-        top_m = (74 if (title and groups) else (60 if groups else 46)) if (title or legend_entries or right_note) else (38 if groups else 24)
-        boxes = style.panels(h_pt, columns=(1.0,), rows=(1.45, 1.0), margins=(44, 38, 16, top_m), gap=(12, 32))
+        fig = plt.figure(figsize=(style.width_in, h_in))
+        h_pt = h_in * 72.0
+        top_m = (70 if (title and groups) else (56 if groups else 44)) if (title or legend_entries or right_note) else (36 if groups else 22)
+        gap_y = 24 if h_pt < 260.0 else 32
+        bot_m = 34 if h_pt < 260.0 else 38
+        boxes = style.panels(h_pt, columns=(1.0,), rows=(1.45, 1.0), margins=(44, bot_m, 16, top_m), gap=(12, gap_y))
         ax_t, ax_b = fig.add_axes(boxes[0]), fig.add_axes(boxes[1])
         style.style_axis(ax_t, grid="y", zero=("y", 0.0), keep_left=None)
         style.style_axis(ax_b, grid="y", zero=("y", 0.0), keep_left=None)
@@ -237,17 +246,20 @@ def draw_dual_track(
         t_cols = list(top_colors) if top_colors else [style.colors[0]] * n
         b_cols = list(bottom_colors) if bottom_colors else [style.colors[1]] * n
 
-        # Subtle alternating group backdrop washes
+        # Crisp vertical hairline group dividers (never muddy colored rectangles behind bars!)
         for gi, grp in enumerate(groups):
-            g0, g1 = float(grp["start"]) - 0.42, float(grp["end"]) + 0.42
-            if gi % 2 == 1:
-                gcol = grp.get("color", MUTED)
-                ax_t.axvspan(g0, g1, facecolor=to_rgba(gcol, 0.028), edgecolor="none", zorder=0.4)
-                ax_b.axvspan(g0, g1, facecolor=to_rgba(gcol, 0.028), edgecolor="none", zorder=0.4)
+            if gi > 0:
+                gx_sep = 0.5 * (float(groups[gi - 1]["end"]) + float(grp["start"]))
+                ax_t.axvline(gx_sep, color=style.divider_color, linestyle=(0, (2.5, 2.5)), linewidth=0.52, zorder=0.8)
+                ax_b.axvline(gx_sep, color=style.divider_color, linestyle=(0, (2.5, 2.5)), linewidth=0.52, zorder=0.8)
 
-        if top_colors is None and focus_index == "auto":
-            focus_index = int(np.nanargmax(np.asarray(top_values, dtype=float)))
-        emph = [True] * n if (top_colors is not None or focus_index is None) else [i == focus_index for i in range(n)]
+        if focus_indices is not None:
+            foc_set = {int(i) for i in focus_indices}
+            emph = [i in foc_set for i in range(n)]
+        else:
+            if top_colors is None and focus_index == "auto":
+                focus_index = int(np.nanargmax(np.asarray(top_values, dtype=float)))
+            emph = [True] * n if (top_colors is not None or focus_index is None) else [i == focus_index for i in range(n)]
         has_totals = top_totals is not None and len(top_totals) == n and top_mode == "bar"
         bar_w = min(0.48, max(0.32, 3.6 / n)) if n >= 7 else 0.50
         for i, (x, v, c, em) in enumerate(zip(xs, top_values, t_cols, emph)):
@@ -256,14 +268,14 @@ def draw_dual_track(
                 rem = max(0.0, tot - float(v))
                 ax_t.bar(x, tot, width=bar_w, facecolor=glass(c, "soft"), edgecolor="none", zorder=2.5)
                 ax_t.bar(x, v, width=bar_w, facecolor=glass(c, "hero"), edgecolor="none", zorder=3)
-                ax_t.plot([x - 0.5 * bar_w, x + 0.5 * bar_w], [v, v], color=PAPER, linewidth=0.9, zorder=3.5)
-                comp_h = blend(c, GLASS["hero"])
+                ax_t.plot([x - 0.5 * bar_w, x + 0.5 * bar_w], [v, v], color=style.seam_color, linewidth=0.70, zorder=3.5)
+                comp_h = blend(c, GLASS["hero"], style.plot_bg)
                 sub_s = top_sublabels[i] if (top_sublabels and i < len(top_sublabels)) else (f"{100.0 * v / tot:.1f}%" if tot > 0 else "")
                 inner_lbl = f"{format(v, top_fmt)}\n{sub_s}" if sub_s else format(v, top_fmt)
                 ax_t.text(x, float(v) * 0.50, inner_lbl, ha="center", va="center", zorder=6,
                           **_txt(style, "tick", color=label_ink(PAPER, comp_h), bold=True, on=comp_h))
                 if rem > tot * 0.14:
-                    comp_s = blend(c, GLASS["soft"])
+                    comp_s = blend(c, GLASS["soft"], style.plot_bg)
                     ax_t.text(x, float(v) + rem * 0.50, format(rem, top_fmt), ha="center", va="center", zorder=6,
                               **_txt(style, "tick", color=label_ink(INK, comp_s), bold=False, on=comp_s))
             elif top_mode == "bar":
@@ -272,12 +284,12 @@ def draw_dual_track(
                 ht = peer_hatches[i % len(peer_hatches)] if (hatch_peers and not em) else ""
                 ec = to_rgba(c, 0.55) if ht else "none"
                 ax_t.bar(x, v, width=bar_w, facecolor=glass(c, level), edgecolor=ec,
-                         linewidth=0.7 if ht else 0.0, hatch=ht, zorder=3)
+                         linewidth=0.55 if ht else 0.0, hatch=ht, zorder=3)
                 ax_t.annotate(format(v, top_fmt), xy=(x, v), xytext=(0, 4.5), textcoords="offset points",
                               ha="center", va="bottom", **_txt(style, "tick", color=c if em else MUTED, bold=em))
             else:
-                ax_t.plot([x, x], [0.0, v], color=c if em else blend(c, 0.45), linewidth=1.7, zorder=3)
-                ax_t.scatter([x], [v], s=42, color=c if em else blend(c, 0.45), edgecolor=PAPER, linewidth=0.6, zorder=5)
+                ax_t.plot([x, x], [0.0, v], color=c if em else blend(c, 0.45), linewidth=1.05, zorder=3)
+                ax_t.scatter([x], [v], s=38, color=c if em else blend(c, 0.45), edgecolor=PAPER, linewidth=0.48, zorder=5)
                 ax_t.annotate(format(v, top_fmt), xy=(x, v), xytext=(0, 4.5), textcoords="offset points",
                               ha="center", va="bottom", **_txt(style, "tick", color=c if em else MUTED, bold=em))
 
@@ -293,9 +305,9 @@ def draw_dual_track(
 
         if top_ref is not None:
             rv, rlbl = float(top_ref[0]), str(top_ref[1])
-            ax_t.axhline(rv, color=MUTED, linestyle=(0, (3.5, 2.5)), linewidth=0.95, zorder=2.2)
+            ax_t.axhline(rv, color=MUTED, linestyle=(0, (3.5, 2.5)), linewidth=0.70, zorder=2.2)
             ax_t.text(n - 0.45, rv, f" {rlbl} ", ha="right", va="bottom", zorder=7,
-                      bbox=dict(facecolor=PAPER, edgecolor="none", pad=0.6, alpha=0.92),
+                      bbox=dict(facecolor=style.plot_bg, edgecolor="none", pad=0.6, alpha=0.94),
                       **_txt(style, "tick", color=MUTED, bold=False))
 
         for grp in groups:
@@ -312,18 +324,18 @@ def draw_dual_track(
             for x, (v0, v1), c in zip(xs, bottom_pairs, b_cols):
                 tight_pair = abs(v1 - v0) < 0.11 * b_span_pre
                 dx0, dx1 = (-0.11, 0.11) if tight_pair else (0.0, 0.0)
-                ax_b.plot([x + dx0, x + dx1], [v0, v1], color=c, linewidth=1.6, zorder=3)
-                ax_b.scatter([x + dx0], [v0], s=32, marker="o", facecolor=PAPER, edgecolor=c, linewidth=1.35, zorder=5)
-                ax_b.scatter([x + dx1], [v1], s=30, marker="o", facecolor=c, edgecolor=PAPER, linewidth=0.5, zorder=6)
+                ax_b.plot([x + dx0, x + dx1], [v0, v1], color=c, linewidth=1.05, zorder=3)
+                ax_b.scatter([x + dx0], [v0], s=30, marker="o", facecolor=style.plot_bg, edgecolor=c, linewidth=0.88, zorder=5)
+                ax_b.scatter([x + dx1], [v1], s=28, marker="o", facecolor=c, edgecolor=style.seam_color, linewidth=0.45, zorder=6)
                 ax_b.annotate(f"{v1:.1f}", xy=(x + dx1, v1), xytext=(7, 0), textcoords="offset points",
                               ha="left", va="center", **_txt(style, "tick", color=c, bold=True))
                 b_anchors.extend([(x + dx0, v0), (x + dx1, v1)])
             all_b = all_b_pre
         else:
             for x, v, c in zip(xs, bottom_values, b_cols):
-                ax_b.plot([x, x], [0.0, v], color=c, linewidth=1.6, zorder=3)
-                ax_b.scatter([x], [v], s=42, marker="D",
-                             facecolor=PAPER if v == 0 else c, edgecolor=c, linewidth=1.3, zorder=5)
+                ax_b.plot([x, x], [0.0, v], color=c, linewidth=1.05, zorder=3)
+                ax_b.scatter([x], [v], s=38, marker="D",
+                             facecolor=style.plot_bg if v == 0 else c, edgecolor=c, linewidth=0.88, zorder=5)
                 off_y = 6 if v >= 0 else -7.5
                 ax_b.annotate(format(v, bottom_fmt), xy=(x, v), xytext=(0, off_y), textcoords="offset points",
                               ha="center", va="bottom" if v >= 0 else "top",
@@ -355,7 +367,7 @@ def draw_dual_track(
         d_bot = dist_from_axes(ax_b, b_anchors, diameter_pt=6.0, target_width_in=style.width_in)
         return RenderResult(
             fig=fig, axes={"top": ax_t, "bottom": ax_b}, archetype="dual_track",
-            width_in=style.width_in, height_in=height_in,
+            width_in=style.width_in, height_in=h_in,
             panels_dist={"top": d_top, "bottom": d_bot},
-            meta={"n_categories": n},
+            meta={"n_categories": n, "aspect": matched_aspect, "aspect_ratio": round(style.width_in / h_in, 4)},
         )

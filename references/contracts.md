@@ -48,3 +48,18 @@ report = res.export("figures/frontier", evidence=checks)
 For a metric matrix supply a long CSV with columns `id,value`. IDs use `row_id|metric_key|series_name` with row label as fallback. Use `Evidence(path, ("value",), lambda fig: matrix_rows(res.axes), "All cells")`. For other primitives provide a reader of actual patches, paths or offsets. For example, for vertical bars with IDs assigned to each patch via `bar.set_gid(uid)` at construction, a reader can return `[dict(id=b.get_gid(), value=b.get_height()) for b in bars]`. Check baseline and transformations separately. For radial intervals invert the rendered radii with the recorded reference and scale. Never echo the source records as readback. If a faithful reader is unavailable, deliver only an explicitly unverified draft.
 
 The export receipt `*.data.json` records the compared fields, IDs, source hashes, readback, inclusion audit and export hashes. Keep it together with the geometry files and hashed inputs. A draft without evidence records `unverified`. Export `ok` describes rendering alone. Require `ready_for_review`, the default strict `figctl.py verify` and visual inspection for final delivery. `--visual-only` is a layout preview only. Missing, malformed or stale reports block final verification.
+
+## 4. Figure Titles & Captions Contract {#titles-and-captions}
+
+Every delivered figure MUST ship with a publication-ready **Title + Caption** package (never bare charts without titles/captions):
+
+1. **Format & Deliverables (`captions/`):**
+   - Per-figure drop-in LaTeX snippet `captions/<fig>.tex`: `\caption{\textbf{<Title>.} <Caption>}` + `\label{fig:<id>}` (using `figkit.FigureCaption` / `figctl.py caption write`, which automatically escapes bare `%` and `&` outside math mode).
+   - Per-figure structured JSON `captions/<fig>.json` and plain-text `captions/<fig>.txt`.
+   - Portfolio bundles via `figctl.py caption compile`: `captions/all_captions.tex` (for copy-paste into manuscripts) and `captions/captions_bilingual.md` (English submission text + Chinese review text when `title_zh`/`caption_zh` are provided).
+2. **Writing Rules (Top-Conference / Nature-Grade Style):**
+   - **Bold Lead-In Title (`title`):** Crisp, factual 4–12 word declarative noun phrase (e.g., `Communication cost and in-domain performance.`). No hype adjectives, no PPT banners stamped inside the artwork.
+   - **Visual Grammar First:** State explicitly what bars, open vs. filled markers, dashed reference lines, rings, brackets, shaded areas, or insets encode.
+   - **Exact Key Comparisons & Counterexamples:** Report focal values and main rival / failure / tie cases at exact source precision matching `*.data.json` (never claim equivalence when a CI includes zero; state exact tie or aggregation rules honestly).
+   - **Scope, Denominators & Protocol:** Always state sample size `N`, subgroup denominators, units (`%` vs. percentage points `pp`), hardware/budget, and resampling/statistical method (e.g., `5,000 paired bootstrap resamples`).
+3. **Verification Gate:** `figctl.py verify` (strict mode, default) verifies that every figure has a non-empty title (`2–28` words), substantive caption (`>= 15` words), no placeholders (`TODO`/`TBD`), balanced LaTeX braces, and unique `\label{fig:...}` across the portfolio, and renders each title + caption directly beneath its figure in `checks/proof.html`.

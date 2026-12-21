@@ -12,7 +12,7 @@ from matplotlib.patches import PathPatch
 from matplotlib.path import Path as MplPath
 
 from ..export import export_figure
-from ..geometry import save_distribution
+from ..geometry import resolve_figure_height, save_distribution
 from ..style import PAPER, PaperStyle
 
 MINUS = "\u2212"
@@ -26,7 +26,7 @@ def fmt_signed(val: float, fmt: str = ".1f", suffix: str = "") -> str:
 
 
 def _txt(style: PaperStyle, role: str = "label", *, color: str | None = None,
-         bold: bool | None = None, on: str = PAPER) -> dict[str, Any]:
+         bold: bool | None = None, on: str | None = None) -> dict[str, Any]:
     kw = style.text(role, color=color, on=on)
     if bold is not None:
         kw["fontweight"] = "bold" if bold else "normal"
@@ -64,18 +64,20 @@ def _ribbon(ax, x0: float, x1: float, y0_b: float, y0_t: float,
     ))
 
 
-def editorial_canvas(style: PaperStyle, height_in: float, *, point_coords: bool = False) -> tuple[Any, Any]:
-    """Create a figure at exact final print width.
+def editorial_canvas(style: PaperStyle, height_in: float | None = None, *,
+                     aspect: str | None = None, point_coords: bool = False) -> tuple[Any, Any]:
+    """Create a figure at exact final print width obeying strict 1:1 or 2:1 aspect ratio.
 
     When point_coords=True, returns (fig, ax) on a frameless 72-pt/in canvas.
     """
-    if height_in <= 0 or not isfinite(height_in):
-        raise ValueError("height_in must be positive and finite")
-    fig = plt.figure(figsize=(style.width_in, height_in))
+    h_in, _ = resolve_figure_height(style.width_in, aspect=aspect, height_in=height_in, default_aspect=style.aspect)
+    fig = plt.figure(figsize=(style.width_in, h_in), facecolor=style.canvas_bg)
+    fig._pmf_max_chromatic_hues = max(int(getattr(fig, "_pmf_max_chromatic_hues", 3)), int(style.max_chromatic_hues))
     if point_coords:
         w_pt = style.width_in * 72.0
-        h_pt = height_in * 72.0
+        h_pt = h_in * 72.0
         ax = fig.add_axes([0.0, 0.0, 1.0, 1.0], xlim=(0.0, w_pt), ylim=(0.0, h_pt), aspect="equal")
+        ax.set_facecolor(style.canvas_bg)
         ax.axis("off")
         return fig, ax
     return fig, None
