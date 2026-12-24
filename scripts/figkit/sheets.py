@@ -11,18 +11,38 @@ from PIL import Image
 from .colorcard import render_color_card, render_extended_color_cards, render_surface_sheet
 from .hazards import scan_visual_hazards
 from .primitives import (
+    draw_annotated_heatmap,
+    draw_bipartite_chord,
+    draw_bubble_matrix,
     draw_budget_frontier,
     draw_bump_ribbon,
+    draw_composition_ring,
+    draw_curve_grid,
+    draw_diagnostic_curves,
     draw_distribution_stack,
     draw_dual_track,
     draw_editorial_slope,
     draw_exchange_flow,
+    draw_forest_ci,
+    draw_joint_contour,
     draw_marimekko,
     draw_metric_matrix,
     draw_nested_zoom,
+    draw_paired_estimation,
+    draw_parallel_profile,
+    draw_radar_profile,
     draw_radial_intervals,
     draw_rank_arcs,
+    draw_ridgeline,
     draw_shift_span,
+    draw_small_multiples,
+    draw_system_profile,
+    draw_tornado_delta,
+    draw_treemap,
+    draw_upset,
+    draw_violin_box,
+    draw_volcano,
+    draw_waterfall,
 )
 from .registry import SKILL_ROOT
 from .style import MUTED, PaperStyle
@@ -345,4 +365,294 @@ def render_primitive_sheets(out_dir: Path | None = None) -> list[str]:
     if hz_sf:
         raise RuntimeError(f"Surface reference sheet triggered hazard(s): {hz_sf}")
     written.append(str(p8))
+
+    # --- 3 Brand-New v9 Showcase Sheets (all 13 new primitives in X03/X04/X06/X07/X08 tonal-luxe academic chrome) ---
+    st_x03 = PaperStyle.academic(theme="glacier_teal", width_in=6.875)
+    st_x04 = PaperStyle.academic(theme="dusk_purple_rose", width_in=6.875)
+    st_x06 = PaperStyle.academic(theme="smoked_lilac_garden", width_in=6.875)
+    st_x07 = PaperStyle.academic(theme="burgundy_indigo_luxe", width_in=6.875)
+    st_x08 = PaperStyle.academic(theme="glacier_dusk_horizon", width_in=6.875)
+
+    # Sheet 9: primitives_curves_matrix.png (curve_grid + annotated_heatmap + diagnostic_curves + small_multiples)
+    xs_c = [1, 2, 4, 8, 16, 32]
+    im_cg = _render_img(draw_curve_grid(
+        [
+            {
+                "title": "(a) Scaling vs. Budget",
+                "x_label": "Rollout budget (log)",
+                "y_label": "Accuracy (%)",
+                "x_scale": "log",
+                "x_ticks": xs_c,
+                "x_ticklabels": [str(v) for v in xs_c],
+                "series": [
+                    {"name": "Ours", "x": xs_c, "y": [58.0, 65.4, 72.1, 77.6, 80.8, 82.4],
+                     "low": [56.2, 63.8, 70.6, 76.2, 79.5, 81.2], "high": [59.8, 67.0, 73.6, 79.0, 82.1, 83.6], "focus": True},
+                    {"name": "Strong Base", "x": xs_c, "y": [56.5, 61.2, 66.0, 69.8, 72.2, 73.1]},
+                    {"name": "Static", "x": xs_c, "y": [54.0, 57.0, 59.8, 61.5, 62.1, 62.3]},
+                ],
+                "vlines": [{"x": 8, "label": "Knee"}],
+            },
+            {
+                "title": "(b) Layer Probe Dynamics",
+                "x_label": "Transformer layer",
+                "y_label": "Probe AUROC (%)",
+                "series": [
+                    {"name": "Ours", "x": [4, 8, 12, 16, 20, 24, 28, 32],
+                     "y": [55.2, 61.4, 68.9, 76.5, 83.1, 87.2, 89.4, 90.1], "focus": True},
+                    {"name": "Strong Base", "x": [4, 8, 12, 16, 20, 24, 28, 32],
+                     "y": [54.8, 59.1, 63.4, 67.2, 70.1, 71.8, 72.0, 71.5]},
+                    {"name": "Static", "x": [4, 8, 12, 16, 20, 24, 28, 32],
+                     "y": [52.0, 54.2, 56.8, 58.1, 59.2, 59.0, 58.6, 58.2]},
+                ],
+            },
+        ],
+        st_x03, aspect="2:1", right_note="draw_curve_grid · X03 glacier_teal",
+    ))
+    im_hm = _render_img(draw_annotated_heatmap(
+        [
+            [68.4, 72.1, 75.8, 76.2, 74.0],
+            [70.2, 75.4, 79.6, 80.5, 78.1],
+            [71.0, 77.2, 82.9, 81.4, 79.0],
+            [69.5, 74.8, 79.1, 78.7, 76.4],
+        ],
+        ["τ = 0.1", "τ = 0.25", "τ = 0.5", "τ = 1.0"],
+        ["λ=0.05", "λ=0.1", "λ=0.2", "λ=0.5", "λ=1.0"],
+        st_x04, aspect="2:1", highlight_best="max", marginal_means=True,
+        x_label="Regularization weight λ", y_label="Temperature τ", cbar_label="F1 (%)",
+        title="draw_annotated_heatmap · X04 dusk_purple_rose",
+    ))
+    rng_pr = np.random.default_rng(1771)
+    y_bin = (rng_pr.random(1200) < 0.28).astype(float)
+    z_comm = rng_pr.standard_normal(len(y_bin))
+    im_dc = _render_img(draw_diagnostic_curves(
+        [
+            {"name": "Ours (AUPRC 0.86)", "labels": y_bin, "scores": z_comm * 0.45 + rng_pr.standard_normal(len(y_bin)) * 0.85 + 2.2 * y_bin, "focus": True},
+            {"name": "Baseline (AUPRC 0.69)", "labels": y_bin, "scores": z_comm * 0.45 + rng_pr.standard_normal(len(y_bin)) * 0.85 + 1.3 * y_bin},
+        ],
+        st_x06, mode="pr", aspect="2:1", right_note="draw_diagnostic_curves (PR + iso-F1) · X06",
+    ))
+    im_sm = _render_img(draw_small_multiples(
+        [
+            {"title": "(a) HotpotQA", "categories": ["8B", "14B", "32B"], "series": [
+                {"name": "Ours", "values": [71.2, 75.4, 79.8], "focus": True},
+                {"name": "Base A", "values": [64.5, 68.9, 73.2]},
+                {"name": "Base B", "values": [61.0, 65.8, 70.1]},
+            ]},
+            {"title": "(b) 2WikiMH", "categories": ["8B", "14B", "32B"], "series": [
+                {"name": "Ours", "values": [68.4, 72.9, 77.6], "focus": True},
+                {"name": "Base A", "values": [58.1, 63.4, 68.2]},
+                {"name": "Base B", "values": [55.3, 60.2, 65.0]},
+            ]},
+            {"title": "(c) MuSiQue", "categories": ["8B", "14B", "32B"], "series": [
+                {"name": "Ours", "values": [49.8, 54.6, 59.2], "focus": True},
+                {"name": "Base A", "values": [42.1, 46.8, 51.0]},
+                {"name": "Base B", "values": [39.5, 44.0, 48.4]},
+            ]},
+        ],
+        st_x08, kind="bar", aspect="2:1", share_y=True, y_label="Exact Match (%)",
+        right_note="draw_small_multiples · X08 glacier_dusk_horizon",
+    ))
+    p9 = dest / "primitives_curves_matrix.png"
+    _stack_vertical([im_cg, im_hm, im_dc, im_sm]).save(p9)
+    written.append(str(p9))
+
+    # Sheet 10: primitives_attribution_breakdown.png (capless halfeye + slab CI, waterfall, tornado_delta, composition_ring)
+    im_fc_he = _render_img(draw_forest_ci(
+        [
+            {"label": "Qwen3-8B", "items": [
+                {"label": "vs. Standard RAG", "estimate": 4.82, "low": 3.15, "high": 6.49, "focus": True},
+                {"label": "vs. Rerank-TopK", "estimate": 2.94, "low": 1.40, "high": 4.48},
+                {"label": "vs. Multi-Agent", "estimate": 0.65, "low": -0.72, "high": 2.02},
+            ]},
+            {"label": "Llama-3.1-8B", "items": [
+                {"label": "vs. Standard RAG", "estimate": 6.14, "low": 4.42, "high": 7.86, "focus": True},
+                {"label": "vs. Rerank-TopK", "estimate": 3.71, "low": 2.08, "high": 5.34},
+            ]},
+        ],
+        st_x07, variant="halfeye", aspect="2:1", x_label="Paired Δ F1 (pp, 95% bootstrap CI)",
+        right_note="draw_forest_ci (variant='halfeye', capless) · X07",
+    ))
+    im_fc_sl = _render_img(draw_forest_ci(
+        [
+            {"label": "Qwen3-8B", "items": [
+                {"label": "vs. Standard RAG", "estimate": 4.82, "low": 3.15, "high": 6.49, "focus": True},
+                {"label": "vs. Rerank-TopK", "estimate": 2.94, "low": 1.40, "high": 4.48},
+                {"label": "vs. Multi-Agent", "estimate": 0.65, "low": -0.72, "high": 2.02},
+            ]},
+            {"label": "Llama-3.1-8B", "items": [
+                {"label": "vs. Standard RAG", "estimate": 6.14, "low": 4.42, "high": 7.86, "focus": True},
+                {"label": "vs. Rerank-TopK", "estimate": 3.71, "low": 2.08, "high": 5.34},
+            ]},
+        ],
+        st_x08, variant="slab", aspect="2:1", x_label="Paired Δ F1 (pp, 50% core + 95% glass slab)",
+        right_note="draw_forest_ci (variant='slab', capless) · X08",
+    ))
+    im_wf = _render_img(draw_waterfall(
+        [
+            {"label": "Baseline", "value": 137.0, "total": True},
+            {"label": "KV Cache", "delta": -39.0},
+            {"label": "Gate Check", "delta": 14.0},
+            {"label": "Batching", "delta": -24.0},
+            {"label": "Subtotal", "total": True},
+            {"label": "Pruning", "delta": -34.0},
+            {"label": "Final (Ours)", "total": True},
+        ],
+        st_x03, aspect="2:1", x_label="End-to-End Latency (ms)", fmt=".0f", lower_is_better=True,
+        right_note="draw_waterfall · X03 glacier_teal",
+    ))
+    im_td = _render_img(draw_tornado_delta(
+        [
+            {"label": "Full System (Ours)", "delta": 6.40, "low": 5.4, "high": 7.4, "focus": True},
+            {"label": "+ Adaptive Gate", "delta": 3.85, "low": 2.9, "high": 4.8},
+            {"label": "+ Evidence Pruning", "delta": 2.45, "low": 1.6, "high": 3.3},
+            {"label": "w/o Calibration", "delta": -1.90, "low": -2.8, "high": -1.0},
+            {"label": "w/o Verifier", "delta": -4.65, "low": -5.6, "high": -3.7},
+        ],
+        st_x04, aspect="2:1", x_label="Δ Macro Accuracy vs. Baseline (pp)", fmt=".2f", suffix=" pp",
+        right_note="draw_tornado_delta · X04 dusk_purple_rose",
+    ))
+    im_cr = _render_img(draw_composition_ring(
+        [
+            {"title": "(a) Variance Decomposition", "center_value": "100%", "center_subtitle": "Total Var.",
+             "parts": [{"label": "Retriever", "value": 44}, {"label": "Reranker", "value": 28},
+                       {"label": "Reader", "value": 18}, {"label": "Residual", "value": 10}]},
+            {"title": "(b) Failure Taxonomy", "center_value": "412", "center_subtitle": "Error cases",
+             "parts": [{"label": "Retriever", "value": 198}, {"label": "Reranker", "value": 112},
+                       {"label": "Reader", "value": 74}, {"label": "Residual", "value": 28}]},
+        ],
+        st_x06, mode="donut", aspect="2:1", right_note="draw_composition_ring · X06 smoked_lilac_garden",
+    ))
+    p10 = dest / "primitives_attribution_breakdown.png"
+    _stack_vertical([im_fc_he, im_fc_sl, im_wf, im_td, im_cr]).save(p10)
+    written.append(str(p10))
+
+    # Sheet 11: primitives_atlas_studio.png (radar_profile + paired_estimation + ridgeline + bipartite_chord + system_profile)
+    im_rp = _render_img(draw_radar_profile(
+        ["Multi-Hop", "Faithful", "Calib.", "Latency", "OOD", "Robust"],
+        [
+            {"name": "Ours", "values": [88, 92, 85, 81, 84, 90], "focus": True},
+            {"name": "Strong Base", "values": [76, 72, 68, 86, 65, 74]},
+        ],
+        st_x07, aspect="2:1", metric_label="Normalized score (%)",
+        title="draw_radar_profile · X07 burgundy_indigo_luxe",
+    ))
+    rng_pe = np.random.default_rng(123)
+    pre_a = rng_pe.normal(76, 5.2, 22)
+    pre_b = rng_pe.normal(69, 5.5, 22)
+    pre_c = rng_pe.normal(63, 5.8, 22)
+    im_pe = _render_img(draw_paired_estimation(
+        [
+            {"label": "Low Noise", "pre": pre_a, "post": pre_a + rng_pe.normal(7.2, 4.1, 22)},
+            {"label": "Mid Noise", "pre": pre_b, "post": pre_b + rng_pe.normal(2.4, 4.8, 22)},
+            {"label": "High Noise", "pre": pre_c, "post": pre_c + rng_pe.normal(-4.5, 4.6, 22)},
+        ],
+        st_x08, aspect="2:1", y_label="Accuracy (%)", delta_label="Δ (pp)",
+        title="draw_paired_estimation · X08 glacier_dusk_horizon", right_note="n = 22 pairs · 95% CI",
+    ))
+    rng_rl = np.random.default_rng(3101)
+    im_rl = _render_img(draw_ridgeline(
+        [
+            {"label": "Layer 4", "samples": rng_rl.normal(0.32, 0.08, 300)},
+            {"label": "Layer 12", "samples": rng_rl.normal(0.45, 0.09, 300)},
+            {"label": "Layer 20", "samples": np.r_[rng_rl.normal(0.54, 0.07, 210), rng_rl.normal(0.81, 0.05, 90)]},
+            {"label": "Layer 28", "samples": np.r_[rng_rl.normal(0.58, 0.07, 150), rng_rl.normal(0.86, 0.04, 150)]},
+        ],
+        st_x04, aspect="2:1", x_label="Attention Entropy / Score",
+        title="draw_ridgeline · X04 dusk_purple_rose",
+    ))
+    im_bc = _render_img(draw_bipartite_chord(
+        [[18, 5, 0, 3], [3, 19, 8, 0], [0, 0, 10, 12], [2, 0, 0, 20]],
+        ["Solar", "Wind", "Hydro", "Gas"],
+        ["Offices", "Homes", "Transit", "Industry"],
+        st_x03, unit="MW", aspect="2:1", title="draw_bipartite_chord · X03 glacier_teal",
+    ))
+    im_sp = _render_img(draw_system_profile(
+        {
+            "bandwidth": 2.0, "peak_compute": 32.0,
+            "bw_label": "2 TB/s", "peak_label": "32 TFLOP/s",
+            "x_label": "Arithmetic Intensity (FLOP/byte)", "y_label": "Throughput (TFLOP/s)",
+            "points": [
+                {"ai": 0.5, "throughput": 0.57, "label": "Base"},
+                {"ai": 1.9, "throughput": 1.67},
+                {"ai": 7.0, "throughput": 6.25},
+                {"ai": 24.0, "throughput": 14.6},
+                {"ai": 66.0, "throughput": 22.9, "label": "Ours", "focus": True},
+            ],
+        },
+        st_x06, mode="roofline", aspect="2:1", title="draw_system_profile (Roofline) · X06 smoked_lilac_garden",
+    ))
+    p11 = dest / "primitives_atlas_studio.png"
+    _stack_vertical([im_rp, im_pe, im_rl, im_bc, im_sp]).save(p11)
+    written.append(str(p11))
+
+    # Sheet 12: primitives_distinctive_studio.png (all 7 newly liberated distinctive primitives)
+    rng_d = np.random.default_rng(2027)
+    im_sv = _render_img(draw_violin_box(
+        [
+            {"label": "HotpotQA", "left_samples": rng_d.normal(64, 7.5, 90), "right_samples": rng_d.normal(76, 5.5, 90)},
+            {"label": "2WikiMH", "left_samples": rng_d.normal(55, 8.2, 90), "right_samples": rng_d.normal(71, 5.8, 90)},
+            {"label": "MuSiQue", "left_samples": rng_d.normal(42, 7.8, 90), "right_samples": rng_d.normal(54, 6.2, 90)},
+            {"label": "OOD", "left_samples": rng_d.normal(49, 8.5, 90), "right_samples": rng_d.normal(63, 6.0, 90)},
+        ],
+        st_x06, variant="split_violin", aspect="2:1", y_label="Per-Case Score (%)",
+        split_labels=("Standard Baseline", "Ours"), right_note="draw_violin_box (split_violin) · X06",
+    ))
+    im_bs = _render_img(draw_violin_box(
+        [
+            {"label": "Ours", "samples": rng_d.normal(82.0, 3.8, 28), "focus": True},
+            {"label": "Rival A", "samples": rng_d.normal(75.5, 5.1, 28)},
+            {"label": "Rival B", "samples": rng_d.normal(71.0, 6.2, 28)},
+            {"label": "Static", "samples": rng_d.normal(64.5, 5.8, 28)},
+        ],
+        st_x03, variant="box_swarm", aspect="2:1", y_label="Benchmark Accuracy (%)",
+        title="draw_violin_box (box_swarm) · X03 glacier_teal", right_note="n = 28 benchmarks",
+    ))
+    im_jc = _render_img(draw_joint_contour(
+        [
+            {"label": "Ours (Calibrated)", "x": rng_d.normal(0.78, 0.08, 320), "y": rng_d.normal(0.84, 0.06, 320)},
+            {"label": "Collapsed Base", "x": rng_d.normal(0.46, 0.11, 320), "y": rng_d.normal(0.58, 0.09, 320)},
+        ],
+        st_x04, aspect="2:1", x_label="Confidence Score", y_label="Empirical Accuracy",
+        right_note="draw_joint_contour · X04 dusk_purple_rose",
+    ))
+    im_up = _render_img(draw_upset(
+        [{"name": "Qwen3-14B", "size": 144}, {"name": "Qwen3-8B", "size": 148},
+         {"name": "Tulu-3-8B", "size": 145}, {"name": "Llama-3.1-8B", "size": 142}],
+        [
+            {"members": ["Qwen3-14B", "Qwen3-8B", "Tulu-3-8B", "Llama-3.1-8B"], "count": 140, "focus": True},
+            {"members": ["Qwen3-8B", "Tulu-3-8B", "Llama-3.1-8B"], "count": 4},
+            {"members": ["Qwen3-14B", "Qwen3-8B"], "count": 3},
+            {"members": ["Qwen3-8B"], "count": 1},
+            {"members": ["Tulu-3-8B"], "count": 1},
+        ],
+        st_x07, aspect="2:1", count_label="Shared Failures", set_size_label="Model Errors",
+        title="draw_upset · X07 burgundy_indigo_luxe",
+    ))
+    im_vol = _render_img(draw_volcano(
+        [
+            {"label": "FalseQA", "effect": 3.4, "p_value": 1e-6, "annotate": True},
+            {"label": "PopQA-Tail", "effect": 2.6, "p_value": 4e-5, "annotate": True},
+            {"label": "AmbigQA", "effect": 1.9, "p_value": 2e-3, "annotate": True},
+            {"label": "Layer-0 Collapse", "effect": -2.8, "p_value": 2e-5, "annotate": True},
+            {"label": "No-Calib", "effect": -1.6, "p_value": 8e-3, "annotate": True},
+            *[{"label": f"n{k}", "effect": float(rng_d.normal(0.0, 0.7)), "p_value": float(rng_d.uniform(0.08, 0.9))} for k in range(32)],
+        ],
+        st_x08, aspect="2:1", effect_thresh=1.0, p_thresh=0.05,
+        x_label="Effect size Δ (pp)", right_note="draw_volcano · X08 glacier_dusk_horizon",
+    ))
+    im_bm = _render_img(draw_bubble_matrix(
+        [[92, 85, 78, 88], [76, 80, 65, 72], [60, 58, 52, 55]],
+        [[88.4, 82.1, 74.5, 85.2], [75.2, 79.0, 62.4, 70.8], [61.0, 59.3, 51.2, 54.6]],
+        ["Ours", "Strong Base", "Static"], ["QA", "Math", "Code", "OOD"],
+        st_x03, aspect="2:1", size_label="Throughput", color_label="Acc (%)",
+        title="draw_bubble_matrix · X03 glacier_teal",
+    ))
+    im_tm = _render_img(draw_treemap(
+        [{"label": "Retrieval Miss", "value": 42}, {"label": "Distractor Trap", "value": 27},
+         {"label": "Rerank Swap", "value": 16}, {"label": "Format Error", "value": 9}, {"label": "Other", "value": 6}],
+        st_x04, aspect="2:1", unit="cases", title="draw_treemap · X04 dusk_purple_rose",
+    ))
+    p12 = dest / "primitives_distinctive_studio.png"
+    _stack_vertical([im_sv, im_bs, im_jc, im_up, im_vol, im_bm, im_tm]).save(p12)
+    written.append(str(p12))
     return written

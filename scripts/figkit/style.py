@@ -1055,15 +1055,17 @@ class PaperStyle:
                         label=label,
                     ))
                 elif kind == "line":
+                    mfc = item.get("markerfacecolor", item.get("mfc", col))
+                    mec = item.get("markeredgecolor", col if mfc in (PAPER, self.canvas_bg, self.card_bg) else PAPER)
                     handles.append(Line2D(
                         [0], [0], color=col,
                         linewidth=item.get("linewidth", LINES["primary"][0]),
-                        linestyle=item.get("linestyle", "-"),
+                        linestyle=item.get("linestyle", item.get("ls", "-")),
                         marker=item.get("marker", None),
-                        markersize=item.get("markersize", 5.2),
-                        markerfacecolor=item.get("markerfacecolor", col),
-                        markeredgecolor=item.get("markeredgecolor", PAPER),
-                        markeredgewidth=item.get("markeredgewidth", 0.6),
+                        markersize=item.get("markersize", 5.0),
+                        markerfacecolor=mfc,
+                        markeredgecolor=mec,
+                        markeredgewidth=item.get("markeredgewidth", 0.72),
                         label=label,
                     ))
                 else:

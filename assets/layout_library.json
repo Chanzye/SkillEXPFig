@@ -1,0 +1,609 @@
+{
+  "schema_version": "1.0",
+  "updated": "2026-12-11",
+  "purpose": "Choose panel arrangement independently of the marks/chart family; preserve the data and evidence contract.",
+  "kind": "layout_library",
+  "selection_is_automatic_final_decision": false,
+  "consolidation_check": [
+    "Compare one shared-coordinate candidate with a panel-based alternative.",
+    "Merge only if units, scope, data definitions, uncertainty and final-size readability remain intact.",
+    "Keep facets for occlusion, incompatible quantities or meaningful subgroup structure.",
+    "Never pool cohorts, average metrics, omit failures or delete claim-bearing information merely to reduce panel count."
+  ],
+  "required_plan_fields": [
+    "layout_id",
+    "primary_reader_question",
+    "panel_evidence_contracts",
+    "axis_sharing",
+    "merge_alternative",
+    "decision_reason",
+    "source_to_panel_mapping"
+  ],
+  "layouts": [
+    {
+      "id": "shared_axes",
+      "name": "Shared coordinates / 合并坐标",
+      "kind": "layout",
+      "reader_question": "How do comparable series differ in the same coordinate system?",
+      "requires": [
+        "shared_units",
+        "comparable_scope",
+        "shared_coordinates"
+      ],
+      "compatible_chart_roles": [
+        "line",
+        "point",
+        "interval",
+        "bar"
+      ],
+      "axis_policy": "One common numeric frame; share limits and transformations.",
+      "construction": [
+        "Draw distinct series in one axes with stable styles.",
+        "Use one legend or direct labels; keep uncertainty and reference marks."
+      ],
+      "merge_when": [
+        "Units, population, metric definition and protocol permit the same axes.",
+        "Overlap remains readable at final width."
+      ],
+      "retain_panels_when": [
+        "Occlusion or near-identical marks prevent traceability.",
+        "Separate cohorts or incompatible metrics require distinct panels."
+      ],
+      "data_guardrails": [
+        "Combining marks does not pool observations or average cohorts.",
+        "Do not drop subgroup labels, uncertainty or baseline comparisons to obtain fewer panels."
+      ],
+      "alternative": "facets",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "facets",
+      "name": "Small multiples / 分面",
+      "kind": "layout",
+      "reader_question": "How does the same relation change across explicitly separate groups?",
+      "requires": [
+        "facet_identity",
+        "comparable_chart_roles"
+      ],
+      "compatible_chart_roles": [
+        "any repeated data chart"
+      ],
+      "axis_policy": "Share axes when units and meaning match; mark free scales prominently.",
+      "construction": [
+        "Use a stable row/column order with explicit facet labels.",
+        "Keep a common entity style map and collect duplicate legends."
+      ],
+      "merge_when": [
+        "A shared-coordinate view stays readable and removes only redundant axes."
+      ],
+      "retain_panels_when": [
+        "Group-specific patterns, density, scope or occlusion need separate panels."
+      ],
+      "data_guardrails": [
+        "Faceting is presentation, not independent replication.",
+        "Retain all declared groups and missing facets; do not select favorable panels."
+      ],
+      "alternative": "shared_axes",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "marginals",
+      "name": "Joint plot with marginals / 联合与边际",
+      "kind": "layout",
+      "reader_question": "What joint pattern and one-variable distributions underlie the same observations?",
+      "requires": [
+        "paired_observations",
+        "marginal_variables"
+      ],
+      "compatible_chart_roles": [
+        "scatter",
+        "density",
+        "histogram",
+        "rug"
+      ],
+      "axis_policy": "Top marginal shares x; side marginal shares y; count/density axes remain separately labeled.",
+      "construction": [
+        "Place the joint chart centrally with aligned top/right distributions.",
+        "Declare bin widths or bandwidth and identical inclusion filters."
+      ],
+      "merge_when": [
+        "Marginal detail adds little to the central comparison."
+      ],
+      "retain_panels_when": [
+        "Distribution shape is necessary to interpret correlation or density."
+      ],
+      "data_guardrails": [
+        "Marginals use exactly the plotted observation scope.",
+        "Aggregates cannot invent paired points or distributions."
+      ],
+      "alternative": "shared_axes",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "linked_rows",
+      "name": "Linked rows across measures / 对齐行比较",
+      "kind": "layout",
+      "reader_question": "How do the same entities compare across different measures?",
+      "requires": [
+        "stable_entity_keys",
+        "multiple_measures"
+      ],
+      "compatible_chart_roles": [
+        "dot",
+        "interval",
+        "bar",
+        "text table"
+      ],
+      "axis_policy": "Share row identity only; each measure keeps units and axis limits.",
+      "construction": [
+        "Align each entity along a persistent row.",
+        "Put labels once at left and separate measure headings above."
+      ],
+      "merge_when": [
+        "Measures genuinely share units and a merged chart still communicates them."
+      ],
+      "retain_panels_when": [
+        "Units, directions or uncertainty definitions differ."
+      ],
+      "data_guardrails": [
+        "Never normalize heterogeneous metrics silently.",
+        "Sorting one panel cannot detach corresponding rows in another."
+      ],
+      "alternative": "table_plot",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "overview_detail",
+      "name": "Overview with detail / 总览与局部",
+      "kind": "layout",
+      "reader_question": "Where is an important local feature within the full extent?",
+      "requires": [
+        "full_extent",
+        "explicit_detail_region"
+      ],
+      "compatible_chart_roles": [
+        "line",
+        "scatter",
+        "image",
+        "matrix"
+      ],
+      "axis_policy": "Show full-range context; mark the detail window and its independent limits.",
+      "construction": [
+        "Allocate a primary overview and a legible secondary detail.",
+        "Link the exact selected region with outlines/connectors."
+      ],
+      "merge_when": [
+        "Detail is readable without zoom at final width."
+      ],
+      "retain_panels_when": [
+        "Localized structure needs enlargement while global context remains important."
+      ],
+      "data_guardrails": [
+        "Do not remove unfavorable observations outside the zoom.",
+        "Declare all changed scales and cropping."
+      ],
+      "alternative": "facets",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "matrix_tree",
+      "name": "Matrix plus tree / 矩阵与树",
+      "kind": "layout",
+      "reader_question": "How do matrix patterns correspond to a declared hierarchy?",
+      "requires": [
+        "matrix_values",
+        "row_or_column_keys",
+        "hierarchy_or_clustering_provenance"
+      ],
+      "compatible_chart_roles": [
+        "heatmap",
+        "annotated matrix",
+        "dendrogram"
+      ],
+      "axis_policy": "Matrix cells and hierarchy leaves share exact order; tree distance has its own units.",
+      "construction": [
+        "Place a tree beside rows or above columns.",
+        "Keep reorder mapping, distance definition and linkage in provenance."
+      ],
+      "merge_when": [
+        "Hierarchy does not contribute to the question; retain just the matrix."
+      ],
+      "retain_panels_when": [
+        "Grouping is part of the scientific claim or an explicitly exploratory analysis."
+      ],
+      "data_guardrails": [
+        "A dendrogram is not proof of statistical significance.",
+        "Do not cluster incomparable metrics without a disclosed transformation."
+      ],
+      "alternative": "linked_rows",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "trace_swimlane",
+      "name": "Trace swimlane / 事件泳道",
+      "kind": "layout",
+      "reader_question": "Which actors acted, waited and handed off work over time?",
+      "requires": [
+        "event_start_end",
+        "actor_identity",
+        "event_status"
+      ],
+      "compatible_chart_roles": [
+        "event interval",
+        "timeline",
+        "dependency connector"
+      ],
+      "axis_policy": "One shared time origin and unit; actor lanes are categorical.",
+      "construction": [
+        "Allocate one lane per actor; show durations from actual timestamps.",
+        "Distinguish active execution, queue/wait, failed and unknown states."
+      ],
+      "merge_when": [
+        "One actor or sparse events can be read on a single timeline."
+      ],
+      "retain_panels_when": [
+        "Concurrency, handoff or waiting spans carry the claim."
+      ],
+      "data_guardrails": [
+        "Do not sum overlapping time intervals into wall-clock latency.",
+        "Unknown ends remain visibly unknown; do not fabricate completion."
+      ],
+      "alternative": "aligned_tracks",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "aligned_tracks",
+      "name": "Aligned time tracks / 共享时间多轨",
+      "kind": "layout",
+      "reader_question": "How do different measurements evolve along the same timeline?",
+      "requires": [
+        "shared_time_key",
+        "multiple_measure_units"
+      ],
+      "compatible_chart_roles": [
+        "line",
+        "step",
+        "event",
+        "area"
+      ],
+      "axis_policy": "Share time only; separate y-axes by track with units and limits.",
+      "construction": [
+        "Stack aligned tracks with matching time ticks.",
+        "Link events vertically where true correspondence exists."
+      ],
+      "merge_when": [
+        "Values share units and overlap remains readable on one frame."
+      ],
+      "retain_panels_when": [
+        "Different units or dynamic ranges make a common y-axis misleading."
+      ],
+      "data_guardrails": [
+        "Do not interpolate missing periods merely to align tracks.",
+        "Resampling and clock offsets must be explicit."
+      ],
+      "alternative": "shared_axes",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "mixed_evidence",
+      "name": "Mixed evidence panels / 异质证据组合",
+      "kind": "layout",
+      "reader_question": "How do complementary evidence types support one stated question?",
+      "requires": [
+        "common_question",
+        "panel_evidence_contracts"
+      ],
+      "compatible_chart_roles": [
+        "raw observations",
+        "aggregate comparison",
+        "mechanism",
+        "source image"
+      ],
+      "axis_policy": "Use per-panel units; only share axes when genuinely compatible.",
+      "construction": [
+        "Assign each panel a clear role and label.",
+        "Use an ordered narrative and a unified terminology map."
+      ],
+      "merge_when": [
+        "The evidence types support one shared coordinate without loss."
+      ],
+      "retain_panels_when": [
+        "Images, mechanisms and quantitative estimates have distinct valid encodings."
+      ],
+      "data_guardrails": [
+        "A common page is not a common protocol or pooled dataset.",
+        "Declare raw, aggregate, digitized and illustrative evidence independently."
+      ],
+      "alternative": "independent_panels",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "mechanism_evidence",
+      "name": "Mechanism beside evidence / 机制与证据",
+      "kind": "layout",
+      "reader_question": "Which measured result tests a particular mechanism claim?",
+      "requires": [
+        "supported_mechanism",
+        "claim_to_evidence_mapping"
+      ],
+      "compatible_chart_roles": [
+        "editable diagram",
+        "line",
+        "interval",
+        "matrix"
+      ],
+      "axis_policy": "Diagram geometry is schematic; data axes retain actual scales.",
+      "construction": [
+        "Place a compact mechanism panel beside one or more mapped evidence panels.",
+        "Use lettered or named links from components to measurements."
+      ],
+      "merge_when": [
+        "A direct annotation on the quantitative chart explains the mechanism adequately."
+      ],
+      "retain_panels_when": [
+        "The mechanism has causal structure that the data axes cannot express."
+      ],
+      "data_guardrails": [
+        "Do not draw unverified causal edges as measured facts.",
+        "Schematic widths, areas and arrows must not imply unsupported quantitative effects."
+      ],
+      "alternative": "mixed_evidence",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "mechanism_compare",
+      "name": "Matched mechanism comparison / 对照机制",
+      "kind": "layout",
+      "reader_question": "Where do two supported mechanisms differ structurally?",
+      "requires": [
+        "comparable_component_roles",
+        "verified_edges"
+      ],
+      "compatible_chart_roles": [
+        "editable diagram",
+        "architecture block"
+      ],
+      "axis_policy": "Match component order, alignment and scale conventions; geometry is schematic.",
+      "construction": [
+        "Place methods side by side or in matched rows.",
+        "Keep common components aligned and explicitly label changed components."
+      ],
+      "merge_when": [
+        "A single diagram can show the change clearly with an explicit key."
+      ],
+      "retain_panels_when": [
+        "Overlaying variants obscures their real causal paths."
+      ],
+      "data_guardrails": [
+        "Do not add symmetry or remove steps just to equalize visual area.",
+        "Keep unsupported or unknown paths marked as such."
+      ],
+      "alternative": "pipeline_zoom",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "pipeline_zoom",
+      "name": "Pipeline with component zoom / 流程与模块展开",
+      "kind": "layout",
+      "reader_question": "How does a local module operate inside the whole pipeline?",
+      "requires": [
+        "verified_pipeline",
+        "explicit_component_scope"
+      ],
+      "compatible_chart_roles": [
+        "editable flow diagram",
+        "module cutaway"
+      ],
+      "axis_policy": "Use global flow direction and a labeled local expansion; schematic geometry.",
+      "construction": [
+        "Show the full pipeline first and expand one bounded component.",
+        "Connect identical ports and preserve input/output names."
+      ],
+      "merge_when": [
+        "All module internals remain legible in a single pipeline at final width."
+      ],
+      "retain_panels_when": [
+        "Local structure matters but would dominate the overview."
+      ],
+      "data_guardrails": [
+        "The zoom must not invent inputs, outputs or bypass paths.",
+        "Different abstraction levels need explicit boundaries."
+      ],
+      "alternative": "overview_detail",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "multiscale",
+      "name": "Nested spatial scales / 跨尺度面板",
+      "kind": "layout",
+      "reader_question": "How does the same object or field look across measured scales?",
+      "requires": [
+        "scale_metadata",
+        "mapped_regions",
+        "spatial_correspondence"
+      ],
+      "compatible_chart_roles": [
+        "image",
+        "contour",
+        "spatial map"
+      ],
+      "axis_policy": "Each scale has its own physical bar/units; regions map back to context.",
+      "construction": [
+        "Arrange large-to-small scales with explicit crop boxes.",
+        "Use independent scale bars and document transformations."
+      ],
+      "merge_when": [
+        "Single-scale marks retain required structure at final width."
+      ],
+      "retain_panels_when": [
+        "Resolution and local morphology cannot be assessed together otherwise."
+      ],
+      "data_guardrails": [
+        "No fabricated detail, rescaled scale bar or undisclosed contrast stretch.",
+        "A crop cannot silently change sample identity."
+      ],
+      "alternative": "overview_detail",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "parameter_grid",
+      "name": "Factor grid / 因素网格",
+      "kind": "layout",
+      "reader_question": "How does a relation change across two declared factors?",
+      "requires": [
+        "two_factor_levels",
+        "cell_evidence"
+      ],
+      "compatible_chart_roles": [
+        "line",
+        "point",
+        "matrix",
+        "image"
+      ],
+      "axis_policy": "Rows and columns represent factor levels; shared numeric scales when comparable.",
+      "construction": [
+        "Assign one factor to rows and one to columns.",
+        "Keep cell order, panel size and missing combinations visible."
+      ],
+      "merge_when": [
+        "A shared chart directly compares all combinations without confusion."
+      ],
+      "retain_panels_when": [
+        "Interactions or images require each combination to remain visible."
+      ],
+      "data_guardrails": [
+        "Do not fill unmeasured combinations or hide failed runs.",
+        "Do not average cells to reduce panel count without an explicit analysis plan."
+      ],
+      "alternative": "facets",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "table_plot",
+      "name": "Table aligned with chart / 表格与图对齐",
+      "kind": "layout",
+      "reader_question": "Which exact values and metadata accompany the graphical comparison?",
+      "requires": [
+        "stable_entity_keys",
+        "values_and_metadata"
+      ],
+      "compatible_chart_roles": [
+        "dot",
+        "interval",
+        "bar",
+        "annotated table"
+      ],
+      "axis_policy": "Align rows; numeric plot axes retain units and table precision remains explicit.",
+      "construction": [
+        "Place exact values, N or scope columns next to a compact plot.",
+        "Keep one declared row order and headers."
+      ],
+      "merge_when": [
+        "Exact values fit as unobtrusive mark labels without crowding."
+      ],
+      "retain_panels_when": [
+        "Metadata, missingness or precision is essential and labels would overlap."
+      ],
+      "data_guardrails": [
+        "Do not recompute uncertainty from printed aggregates.",
+        "Distinguish reported values from derived deltas or rounding."
+      ],
+      "alternative": "linked_rows",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    },
+    {
+      "id": "independent_panels",
+      "name": "Separate coordinate panels / 独立坐标组合",
+      "kind": "layout",
+      "reader_question": "What distinct but related comparisons must remain separate?",
+      "requires": [
+        "panel_scope_labels",
+        "panel_specific_units"
+      ],
+      "compatible_chart_roles": [
+        "any justified chart or diagram"
+      ],
+      "axis_policy": "Per-panel axes and units; shared styles only when identities and meaning match.",
+      "construction": [
+        "Use clear panel labels and a documented reading order.",
+        "Reserve enough width for each panel instead of shrinking labels."
+      ],
+      "merge_when": [
+        "Units, scope and readability permit a shared coordinate."
+      ],
+      "retain_panels_when": [
+        "Protocols, evidence levels or quantities are incompatible with merging."
+      ],
+      "data_guardrails": [
+        "Do not imply a single synchronous experiment across different batches.",
+        "A compact arrangement does not authorize pooled values or missing panel removal."
+      ],
+      "alternative": "mixed_evidence",
+      "source_note": "Project-authored general layout recipe. No third-party implementation or layout prose copied.",
+      "license": {
+        "name": "Project-authored; follows skill distribution terms",
+        "third_party_material_copied": false
+      }
+    }
+  ]
+}

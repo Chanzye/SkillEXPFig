@@ -1017,5 +1017,322 @@ class ColorCardAndAspectTests(unittest.TestCase):
             self.assertTrue(json.loads(r_chk.stdout)["ok"])
 
 
+class FullCatalogAndV9PrimitivesTests(unittest.TestCase):
+    def test_72_chart_and_16_layout_catalog_and_cli(self):
+        from figkit import (
+            binary_curves,
+            calibration_bins,
+            empirical_curve,
+            get_chart,
+            get_layout,
+            kaplan_meier,
+            list_charts,
+            list_layouts,
+            performance_profile,
+            roofline_bound,
+            ternary_coordinates,
+            waterfall_positions,
+        )
+        charts = list_charts()
+        layouts = list_layouts()
+        self.assertEqual(len(charts), 72)
+        self.assertEqual(len(layouts), 16)
+        self.assertEqual(len(PRIMITIVE_REGISTRY), 32)
+        self.assertEqual(get_chart("heatmap")["mapped_primitive_id"], "annotated_heatmap")
+        self.assertEqual(get_chart("violin")["mapped_primitive_id"], "violin_box")
+        self.assertEqual(get_chart("upset")["mapped_primitive_id"], "upset")
+        self.assertEqual(get_chart("qq")["figkit_primitive"], "figkit.compose_panels")
+        self.assertIn("construction", get_layout("marginals"))
+
+        # Scientific kernels sanity
+        xk, yk = empirical_curve([1.0, 2.0, 2.0, 4.0])
+        self.assertEqual(list(xk), [1.0, 2.0, 4.0])
+        self.assertAlmostEqual(yk[-1], 1.0)
+        bc = binary_curves([0, 1, 0, 1], [0.1, 0.9, 0.4, 0.8])
+        self.assertAlmostEqual(bc["tpr"][-1], 1.0)
+        cb = calibration_bins([0, 1, 1, 0], [0.1, 0.9, 0.8, 0.2], [0.0, 0.5, 1.0])
+        self.assertEqual(cb["count"].sum(), 4)
+        pp = performance_profile([[1.0, 2.0], [2.0, 1.0]], [1.0, 2.0])
+        self.assertAlmostEqual(pp["fraction"][0, 1], 1.0)
+        km = kaplan_meier([1.0, 2.0, 3.0], [1, 0, 1])
+        self.assertEqual(km["at_risk"][0], 3)
+        wf = waterfall_positions(100.0, [-20.0, 5.0])
+        self.assertAlmostEqual(wf["levels"][-1], 85.0)
+        tc = ternary_coordinates([[0.2, 0.3, 0.5]])
+        self.assertEqual(tc.shape, (1, 2))
+        rb = roofline_bound([1.0, 100.0], 2.0, 32.0)
+        self.assertEqual(list(rb), [2.0, 32.0])
+
+        # CLI catalog + pick accepting catalog ID, layout ID, and custom with zero rejected-notes friction
+        cli = [sys.executable, str(SCRIPTS_DIR / "figctl.py")]
+        r_lc = subprocess.run(cli + ["catalog", "--list-charts"], capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(r_lc.stdout)["n_charts"], 72)
+        r_ll = subprocess.run(cli + ["catalog", "--list-layouts"], capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(r_ll.stdout)["n_layouts"], 16)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ch = Path(tmp) / "choices.json"
+            for fid, rel, sel, lay in [
+                ("f1", "matrix_grid", "heatmap", "parameter_grid"),
+                ("f2", "multi_metric_compare", "upset", "shared_axes"),
+                ("f3", "scaling_curve", "custom", "overview_detail"),
+            ]:
+                subprocess.run(cli + [
+                    "pick", "--paper", "cat_demo", "--fig", fid, "--relation", rel,
+                    "--select", sel, "--layout", lay,
+                    "--inspected-sheets", "references/sheets/atlas-changes.png",
+                    "--reason", f"Testing {sel} with {lay} layout from full 72x16 catalog.",
+                    "--out", str(ch),
+                ], capture_output=True, text=True, check=True)
+            rep = check_choices(ch)
+            self.assertTrue(rep["ok"], rep)
+            self.assertEqual(rep["n_figures"], 3)
+
+    def test_all_13_new_primitives_and_compose_panels_zero_hazards(self):
+        from figkit import (
+            compose_panels,
+            draw_annotated_heatmap,
+            draw_bipartite_chord,
+            draw_bubble_matrix,
+            draw_composition_ring,
+            draw_curve_grid,
+            draw_diagnostic_curves,
+            draw_forest_ci,
+            draw_joint_contour,
+            draw_paired_estimation,
+            draw_parallel_profile,
+            draw_radar_profile,
+            draw_ridgeline,
+            draw_small_multiples,
+            draw_system_profile,
+            draw_tornado_delta,
+            draw_treemap,
+            draw_upset,
+            draw_violin_box,
+            draw_volcano,
+            draw_waterfall,
+        )
+        st = PaperStyle.academic(theme="glacier_teal", width_in=6.3, aspect="2:1")
+        st2 = PaperStyle.academic(theme="dusk_purple_rose", width_in=6.3, aspect="2:1")
+        rng = np.random.default_rng(77)
+
+        res_cp = compose_panels(
+            st, layout="overview_detail", aspect="2:1",
+            panel_titles=["(a) Overview Curve", "(b) Zoomed Region"],
+            legend_entries=[{"kind": "line", "color": st.colors[0], "label": "Ours"},
+                            {"kind": "line", "color": st.colors[1], "ls": "--", "label": "Base"}],
+        )
+        res_cp.axes["p0"].plot([1, 2, 4, 8], [50, 62, 74, 82], color=st.colors[0], lw=1.45)
+        res_cp.axes["p0"].plot([1, 2, 4, 8], [48, 55, 61, 65], color=st.colors[1], lw=1.0, ls="--")
+        res_cp.axes["p1"].plot([4, 6, 8], [74, 79, 82], color=st.colors[0], lw=1.45)
+        res_cp.axes["p1"].plot([4, 6, 8], [61, 63, 65], color=st.colors[1], lw=1.0, ls="--")
+
+        y_bin = (rng.random(400) < 0.3).astype(float)
+        pre1 = rng.normal(75, 4.5, 18)
+        pre2 = rng.normal(66, 4.8, 18)
+
+        cases = [
+            ("v9_compose", res_cp),
+            ("v9_curve_grid", draw_curve_grid(
+                [{"title": "(a) Scaling", "x_label": "Budget", "y_label": "F1 (%)",
+                  "series": [{"name": "Ours", "x": [1, 2, 4, 8], "y": [60, 68, 75, 81],
+                              "low": [58, 66, 73, 79], "high": [62, 70, 77, 83], "focus": True},
+                             {"name": "Base", "x": [1, 2, 4, 8], "y": [58, 62, 66, 69]}]},
+                 {"title": "(b) Layers", "x_label": "Layer", "y_label": "Probe (%)",
+                  "series": [{"name": "Ours", "x": [4, 8, 16, 24], "y": [55, 65, 78, 88], "focus": True},
+                             {"name": "Base", "x": [4, 8, 16, 24], "y": [54, 60, 66, 70]}]}],
+                st, aspect="2:1",
+            )),
+            ("v9_heatmap", draw_annotated_heatmap(
+                [[70.1, 74.5, 79.2], [72.4, 81.8, 80.1], [68.9, 75.0, 77.3]],
+                ["r1", "r2", "r3"], ["c1", "c2", "c3"], st2, aspect="2:1",
+                highlight_best="max", marginal_means=True, cbar_label="F1",
+            )),
+            ("v9_diag_pr", draw_diagnostic_curves(
+                [{"name": "Ours", "labels": y_bin, "scores": rng.standard_normal(400) + 2.0 * y_bin, "focus": True},
+                 {"name": "Base", "labels": y_bin, "scores": rng.standard_normal(400) + 1.0 * y_bin}],
+                st, mode="pr", aspect="2:1",
+            )),
+            ("v9_diag_cal", draw_diagnostic_curves(
+                [{"name": "Ours", "labels": y_bin, "probabilities": np.clip(0.15 + 0.65 * y_bin + rng.normal(0, 0.12, 400), 0.01, 0.99), "focus": True}],
+                st2, mode="calibration", aspect="2:1",
+            )),
+            ("v9_small_mult", draw_small_multiples(
+                [{"title": "(a) Bench 1", "categories": ["8B", "32B"], "series": [{"name": "Ours", "values": [72, 81], "focus": True}, {"name": "Base", "values": [64, 73]}]},
+                 {"title": "(b) Bench 2", "categories": ["8B", "32B"], "series": [{"name": "Ours", "values": [65, 76], "focus": True}, {"name": "Base", "values": [55, 66]}]}],
+                st, kind="bar", aspect="2:1", y_label="EM (%)",
+            )),
+            ("v9_forest", draw_forest_ci(
+                [{"label": "8B", "items": [{"label": "vs. Base", "estimate": 4.2, "low": 2.5, "high": 5.9, "focus": True},
+                                           {"label": "vs. Strong", "estimate": 0.8, "low": -0.6, "high": 2.2}]}],
+                st2, aspect="2:1",
+            )),
+            ("v9_waterfall", draw_waterfall(
+                [{"label": "Base", "value": 100.0, "total": True}, {"label": "Cache", "delta": -25.0},
+                 {"label": "Gate", "delta": 8.0}, {"label": "Final", "total": True}],
+                st, aspect="2:1", lower_is_better=True,
+            )),
+            ("v9_tornado", draw_tornado_delta(
+                [{"label": "Ours", "delta": 5.2, "focus": True}, {"label": "+Gate", "delta": 2.8}, {"label": "-Filter", "delta": -3.1}],
+                st2, aspect="2:1",
+            )),
+            ("v9_donut", draw_composition_ring(
+                [{"title": "(a) Variance", "center_value": "100%", "center_subtitle": "Total",
+                  "parts": [{"label": "A", "value": 45}, {"label": "B", "value": 35}, {"label": "C", "value": 20}]},
+                 {"title": "(b) Errors", "center_value": "200", "center_subtitle": "Cases",
+                  "parts": [{"label": "A", "value": 90}, {"label": "B", "value": 70}, {"label": "C", "value": 40}]}],
+                st, mode="donut", aspect="2:1",
+            )),
+            ("v9_stacked", draw_composition_ring(
+                [{"title": "Model A", "parts": [{"label": "A", "value": 50}, {"label": "B", "value": 30}, {"label": "C", "value": 20}]},
+                 {"title": "Model B", "parts": [{"label": "A", "value": 35}, {"label": "B", "value": 40}, {"label": "C", "value": 25}]}],
+                st2, mode="stacked_bar", aspect="2:1",
+            )),
+            ("v9_radar", draw_radar_profile(
+                ["A", "B", "C", "D", "E", "F"],
+                [{"name": "Ours", "values": [88, 90, 82, 85, 80, 91], "focus": True},
+                 {"name": "Base", "values": [70, 74, 68, 84, 62, 72]}],
+                st, aspect="2:1",
+            )),
+            ("v9_paired_est", draw_paired_estimation(
+                [{"label": "Low", "pre": pre1, "post": pre1 + rng.normal(6.5, 3.5, 18)},
+                 {"label": "High", "pre": pre2, "post": pre2 + rng.normal(-3.2, 4.0, 18)}],
+                st2, aspect="2:1",
+            )),
+            ("v9_ridgeline", draw_ridgeline(
+                [{"label": "L4", "samples": rng.normal(0.3, 0.08, 120)},
+                 {"label": "L16", "samples": rng.normal(0.55, 0.09, 120)},
+                 {"label": "L28", "samples": rng.normal(0.75, 0.07, 120)}],
+                st, aspect="2:1",
+            )),
+            ("v9_chord", draw_bipartite_chord(
+                [[14, 4, 2], [2, 16, 5], [1, 3, 18]],
+                ["S1", "S2", "S3"], ["T1", "T2", "T3"], st2, aspect="2:1",
+            )),
+            ("v9_roofline", draw_system_profile(
+                {"bandwidth": 2.0, "peak_compute": 32.0, "points": [{"ai": 1.0, "throughput": 1.4, "label": "Base"}, {"ai": 32.0, "throughput": 24.0, "label": "Ours", "focus": True}]},
+                st, mode="roofline", aspect="2:1",
+            )),
+            ("v9_pipeline", draw_system_profile(
+                {"stages": ["Read", "Compute", "Write"],
+                 "events": [{"stage_idx": 0, "start": 0, "end": 4, "label": "R1"}, {"stage_idx": 1, "start": 4, "end": 10, "label": "C1", "highlight": True},
+                            {"stage_idx": 2, "start": 10, "end": 13}, {"stage_idx": 0, "start": 5, "end": 9}, {"stage_idx": 1, "start": 10, "end": 16}]},
+                st2, mode="pipeline", aspect="2:1",
+            )),
+            ("v9_flame", draw_system_profile(
+                {"stacks": [(("run", "decode", "parse"), 220), (("run", "lookup", "search"), 480), (("run", "write"), 300)]},
+                st, mode="flamegraph", aspect="2:1",
+            )),
+            ("v9_violin", draw_violin_box(
+                [{"label": "Ours", "samples": rng.normal(82, 4, 30), "focus": True},
+                 {"label": "Base", "samples": rng.normal(72, 5, 30)}],
+                st2, variant="violin", aspect="2:1",
+            )),
+            ("v9_split_violin", draw_violin_box(
+                [{"label": "Set A", "left_samples": rng.normal(65, 6, 40), "right_samples": rng.normal(76, 5, 40)},
+                 {"label": "Set B", "left_samples": rng.normal(54, 7, 40), "right_samples": rng.normal(69, 5, 40)}],
+                st, variant="split_violin", aspect="2:1",
+            )),
+            ("v9_box_swarm", draw_violin_box(
+                [{"label": "Ours", "samples": rng.normal(82, 4, 24), "focus": True},
+                 {"label": "Base", "samples": rng.normal(71, 5, 24)}],
+                st2, variant="box_swarm", aspect="2:1", show_mean=True,
+            )),
+            ("v9_boxen", draw_violin_box(
+                [{"label": "Ours", "samples": rng.normal(82, 4, 60), "focus": True},
+                 {"label": "Base", "samples": rng.normal(71, 6, 60)}],
+                st, variant="boxen", aspect="2:1",
+            )),
+            ("v9_joint_contour", draw_joint_contour(
+                [{"label": "Ours", "x": rng.normal(0.8, 0.08, 140), "y": rng.normal(0.85, 0.06, 140)},
+                 {"label": "Base", "x": rng.normal(0.5, 0.1, 140), "y": rng.normal(0.6, 0.09, 140)}],
+                st2, aspect="2:1",
+            )),
+            ("v9_upset", draw_upset(
+                [{"name": "M1", "size": 90}, {"name": "M2", "size": 85}, {"name": "M3", "size": 80}],
+                [{"members": ["M1", "M2", "M3"], "count": 72, "focus": True},
+                 {"members": ["M1", "M2"], "count": 10}, {"members": ["M3"], "count": 8}],
+                st, aspect="2:1",
+            )),
+            ("v9_parallel", draw_parallel_profile(
+                [{"label": "Acc"}, {"label": "F1"}, {"label": "Calib"}, {"label": "Cost", "higher_better": False}],
+                [{"name": "Ours", "values": [88, 86, 92, 12], "focus": True},
+                 {"name": "Base", "values": [76, 74, 70, 28]}],
+                st2, aspect="2:1",
+            )),
+            ("v9_bubble_mat", draw_bubble_matrix(
+                [[90, 80, 70], [65, 72, 58]], [[88, 82, 75], [70, 74, 60]],
+                ["Ours", "Base"], ["A", "B", "C"], st, aspect="2:1",
+            )),
+            ("v9_volcano", draw_volcano(
+                [{"label": "Hit1", "effect": 3.0, "p_value": 1e-5, "annotate": True},
+                 {"label": "Drop1", "effect": -2.5, "p_value": 2e-4, "annotate": True},
+                 *[{"label": f"n{k}", "effect": float(rng.normal(0, 0.6)), "p_value": float(rng.uniform(0.1, 0.9))} for k in range(18)]],
+                st2, aspect="2:1",
+            )),
+            ("v9_treemap", draw_treemap(
+                [{"label": "Cat A", "value": 48}, {"label": "Cat B", "value": 32}, {"label": "Cat C", "value": 20}],
+                st, aspect="2:1",
+            )),
+            ("v92_ci_slab", draw_forest_ci(
+                [{"label": "Main", "items": [
+                    {"label": "vs. Base A", "estimate": 4.2, "low": 2.5, "high": 5.9, "focus": True},
+                    {"label": "vs. Base B", "estimate": 0.4, "low": -0.9, "high": 1.7},
+                ]}],
+                st, variant="slab", aspect="2:1",
+            )),
+            ("v92_ci_halfeye", draw_forest_ci(
+                [{"label": "Main", "items": [
+                    {"label": "vs. Base A", "estimate": 4.2, "low": 2.5, "high": 5.9, "samples": rng.normal(4.2, 0.85, 80), "focus": True},
+                    {"label": "vs. Base B", "estimate": 0.4, "low": -0.9, "high": 1.7},
+                ]}],
+                st2, variant="halfeye", aspect="2:1",
+            )),
+            ("v92_ci_lollipop", draw_forest_ci(
+                [{"label": "Main", "items": [
+                    {"label": "vs. Base A", "estimate": 4.2, "low": 2.5, "high": 5.9, "focus": True},
+                    {"label": "vs. Base B", "estimate": -1.5, "low": -2.8, "high": -0.2},
+                ]}],
+                st, variant="lollipop", aspect="2:1",
+            )),
+        ]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            for stem, res in cases:
+                try:
+                    rep = res.export(d / stem, dpi=120)
+                    self.assertTrue(rep["ok"], f"{stem} failed: hazards={rep['visual_hazards']} pdf={rep['pdf']}")
+                    self.assertEqual(rep["visual_hazard_count"], 0, f"{stem}: {rep['visual_hazards']}")
+                    self.assertEqual(rep["pdf"].get("type3_fonts", []), [], f"{stem}: Type 3 font leaked")
+                    self.assertTrue(rep["aspect_ok"], f"{stem}: bad aspect {rep['physical_size_in']}")
+                finally:
+                    plt.close(res.fig)
+
+    def test_v92_corpus_diversity_and_interval_routing(self):
+        from figkit import audit_corpus_diversity
+        q_ci = query_compositions("demo", "f_ci", "interval_contrast", has_ci=True)
+        cand_ids = [c["id"] for c in q_ci["candidates"]]
+        self.assertNotEqual(cand_ids[0], "forest_ci", f"forest_ci must not monopolize #1 slot: {cand_ids}")
+        self.assertIn("paired_estimation", cand_ids[:3])
+        self.assertIn("volcano", cand_ids[:4])
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            paths = []
+            for idx in range(5):
+                p = d / f"p{idx}.json"
+                p.write_text(json.dumps({
+                    "paper_id": f"p{idx}",
+                    "figures": {
+                        "f1": {"selected": "forest_ci"},
+                        "f2": {"selected": "violin_box" if idx < 2 else "waterfall"},
+                    },
+                }), encoding="utf-8")
+                paths.append(p)
+            aud = audit_corpus_diversity(paths, max_paper_share=0.35)
+            self.assertFalse(aud["ok"])
+            self.assertEqual(aud["overused"][0]["archetype"], "forest_ci")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

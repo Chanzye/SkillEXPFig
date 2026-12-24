@@ -1,0 +1,5172 @@
+{
+  "schema_version": 2,
+  "note": "Eligibility is a shortlist, not scientific validation. Semantic roles require an explicit source-column mapping. Original IDs remain stable; layouts, tables, indicators, diagrams and scenes are counted separately from chart contracts.",
+  "evidence_contract_rule": "When evidence_contracts contains the chosen evidence, that branch replaces required_fields and adds its required_conditions to the chart-level required_conditions. Otherwise use chart-level fields/conditions. A selected variant adds its variant_requirements. Conditions are user/source-supported assertions, not inferred from field names. Missing conditions mean review required, never automatic eligibility.",
+  "recipe_status_definitions": {
+    "upstream_recipe": "A mapped downloaded source contains an API entry or recipe fragment. This is not a local runnable-template guarantee.",
+    "original_recipe": "Independently written data/selection contract and rendering guidance; no restricted upstream text/code copied. Local executable status is separate."
+  },
+  "condition_definitions": {
+    "paired": "Records refer to the same matched unit or explicitly matched aggregate scope; equal sample counts alone do not establish pairing.",
+    "uncertainty_defined": "Bounds have a named SD/SE/CI/credible/quantile definition, sampling unit, sample size and estimation method.",
+    "comparable_protocol": "The intended comparison uses compatible populations, metric definitions, measurement windows and protocols, or visibly separates them.",
+    "reference_defined": "The reference identity/value, units, change formula and direction are recorded.",
+    "ordered_coordinate": "The coordinate has a scientific ordering and missing interior points retain gaps.",
+    "empirical_sample_defined": "Actual observations with sampling identifiers, units, exclusion policy and effective sample size are available.",
+    "bivariate_sample_defined": "Both coordinates are observed on the same identified records, with joint missingness disclosed.",
+    "multivariate_sample_defined": "Variables can be joined by genuine record identity and missingness is retained.",
+    "supplied_curve": "Source supplies curve coordinates or threshold-specific counts sufficient for those coordinates, not merely a mean, AUC or endpoint.",
+    "no_sample_reconstruction": "Redraw supplied marks only; do not invert a curve/summary into alleged original observations or new uncertainty.",
+    "digitization_disclosed": "Source figure/page, extraction method, resolution/precision, gaps and estimate status are recorded.",
+    "partition_defined": "Parts are non-overlapping and exhaustive for the declared total, with missing/other categories accounted for.",
+    "denominator_defined": "Every count/rate has a known, appropriate denominator and differing denominators remain visible.",
+    "counting_unit_defined": "The unit counted and duplicate/exclusion rules are defined.",
+    "nonnegative_values": "Magnitude values are nonnegative; negative values are not silently clipped.",
+    "nonnegative_size": "Marker size is a nonnegative quantity with documented area scaling and a size key.",
+    "bins_defined": "Bin edges, inclusion convention and common-versus-group binning policy are recorded.",
+    "normalization_defined": "Count, probability, density, row/column normalization or weighting is explicitly defined.",
+    "density_estimator_defined": "Kernel, bandwidth, support, boundary treatment and normalization are specified for actual samples.",
+    "box_statistics_defined": "Quartiles, whisker rule, outlier availability and sampling scope are defined or explicitly supplied.",
+    "quantiles_defined": "Probability levels, estimator, sampling scope and effective N are supplied; no unsupported tail precision.",
+    "quantile_reference_defined": "Reference distribution or second empirical sample and plotting-position convention are defined.",
+    "model_fit_defined": "Model form, fit population, estimation method, fit range and preprocessing are recorded.",
+    "residual_definition_defined": "Observed/predicted values or supplied residuals have a documented sign, units and model provenance.",
+    "field_sampling_defined": "Coordinate grid or mesh, scalar/vector sampling, domain and any interpolation are documented.",
+    "angular_convention_defined": "Angle unit, origin, direction and cyclic domain are specified.",
+    "angular_order_defined": "The fixed circular axis or category order is explicitly stated.",
+    "vector_units_defined": "Vector components and spatial units, scale and frame are explicit.",
+    "multivariate_scale_defined": "Each dimension has an explicit unit, transform, direction and normalization reference.",
+    "coordinate_system_defined": "Coordinate system, axis units and projection/viewpoint are recorded.",
+    "area_scale_defined": "Mark area, rather than radius, has a defined mapping to magnitude; sign is encoded separately.",
+    "step_convention_defined": "Edges, pre/post/mid convention and inclusion of boundaries are defined.",
+    "additive_components": "Components share units and form an additive total without overlap.",
+    "additive_changes": "Starting value plus signed increments reconciles to the ending total; totals are not added again.",
+    "temporal_basis_defined": "Clock origin, units, synchronization, start/end definitions and incomplete intervals are known.",
+    "event_definition_defined": "Endpoint/event, time origin, follow-up and denominator are explicitly defined.",
+    "genome_reference_defined": "Reference assembly, sequence identifiers, coordinate basis and strand conventions are known.",
+    "exceedance_defined": "The use of P(X>x) or P(X>=x), ties and censoring policy is stated.",
+    "set_universe_defined": "Element identity, eligible universe and each set membership rule are defined.",
+    "intersection_semantics_defined": "Exact exclusive versus inclusive intersections and omitted intersections are declared.",
+    "effect_measure_defined": "Effect scale, contrast, null/reference and any log transform are defined.",
+    "multiplicity_defined": "The p-value/evidence source and multiple-testing policy or unadjusted status are disclosed.",
+    "embedding_defined": "Representation source, preprocessing, algorithm/parameters, fitting scope and random state are recorded.",
+    "pca_defined": "PCA centering/scaling, fitting population, score/loading scaling and explained variance are recorded.",
+    "threshold_predictions_defined": "Truth labels and out-of-sample scores or threshold-level confusion counts are available with weighting and split provenance.",
+    "positive_class_defined": "Positive class and multiclass/multilabel averaging convention are defined.",
+    "prevalence_defined": "Positive-case prevalence in the evaluation population is known and disclosed.",
+    "probabilistic_predictions_defined": "Actual truth labels and predicted probabilities have an identified evaluation population and split provenance.",
+    "calibration_bins_defined": "Bin edges/method and counts are known for recomputation; source-only bins remain redraw-only.",
+    "agreement_defined": "Difference sign, measurement units and estimator for agreement limits account for repeated/dependent measurements.",
+    "ordered_stages": "Stages have a justified order within the same tracked cohort.",
+    "cohort_denominator_defined": "Cohort entry, follow-up eligibility, time windows and each stage/period denominator are recorded.",
+    "conserved_flow": "Nonnegative flows share units and node inflow/outflow reconcile with explicitly recorded sources, sinks and losses.",
+    "hierarchy_defined": "Node IDs are unique, parent links are acyclic and totals obey the declared parent/child accounting rule.",
+    "benchmark_coverage_defined": "A fixed common task universe, success criteria and all failures/missing outcomes are retained.",
+    "ratio_policy_defined": "Best-reference denominator, positive/zero costs and failure ratios follow a prespecified policy.",
+    "scaling_protocol_defined": "Strong/weak scaling workload, hardware, resource count, baseline and measured-time scope are explicit.",
+    "hardware_ceiling_defined": "Compute and bandwidth ceilings specify hardware, precision, traffic level and measured-versus-theoretical basis.",
+    "units_consistent": "All rates, quantities and ratio inputs use compatible recorded units.",
+    "workload_defined": "Transfer/load/arrival process, payload definition, concurrency, measurement interval and statistic are specified.",
+    "rank_test_defined": "Score direction, ties, ranking universe, statistical test, correction and alpha are prespecified; no significance groups from ranks alone.",
+    "supplied_rank_analysis": "Published average ranks/task count and any significance result are supplied; do not reconstruct per-task scores.",
+    "censored": "Censoring indicators, follow-up definition and estimator assumptions are explicit, including the uncensored special case.",
+    "competing_risk_defined": "Competing event types and a suitable cumulative-incidence estimator are defined.",
+    "network_semantics_defined": "Node/edge meaning, directedness, weights and missing-edge semantics are supplied; layout geometry is distinguished from data.",
+    "composition_closed": "Three nonnegative components share a known fixed sum/denominator.",
+    "contingency_defined": "Category universe, joint counts, missing cells and margins refer to one stated population.",
+    "net_benefit_defined": "Decision threshold, target population, event prevalence and benefit/harm formula are specified.",
+    "rank_order_defined": "Ranking direction, condition order, entity universe and tie/missing policy are fixed.",
+    "signal_sampling_defined": "Sample times/rate, regularity, units, gaps and preprocessing are documented.",
+    "spectral_estimator_defined": "Window, overlap, transform, scaling, frequency units and power/amplitude definition are explicit.",
+    "correlation_defined": "Correlation type, lag/variable definition, missingness, normalization and any transformation are defined.",
+    "clustering_defined": "Distance, linkage, scaling, missingness and supplied/computed dendrogram provenance are declared.",
+    "class_universe_defined": "Actual/predicted class definitions, full class order and missing/unclassified treatment are known.",
+    "event_reference_defined": "Event time origin, omitted reference interval and effect-estimation design are documented.",
+    "model_explanation_defined": "Model version, feature transform, background/conditioning population and explanation estimand are supplied; associations are not causal effects.",
+    "atomic_structure_defined": "Coordinate model/assembly, atom and residue identity, chain mapping, alternate states and model uncertainty are documented.",
+    "participant_accounting_defined": "Supplied stage counts, exclusions/reasons, denominators and accounting transitions reconcile without invented study attributes.",
+    "objective_directions_defined": "Each objective has an explicit maximize/minimize direction and constraints; dominance does not imply interpolation.",
+    "restricted_mean_defined": "Restricted-mean time horizon, event estimator, contrast and any uncertainty are specified; a median or survival endpoint is not a restricted mean."
+  },
+  "charts": [
+    {
+      "id": "dot_interval",
+      "name": "Dot + interval",
+      "intents": [
+        "ranking"
+      ],
+      "question": "Compare levels and supplied uncertainty",
+      "family": "ranking",
+      "required_fields": [
+        "method",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Position encodes value; whiskers only when source defines uncertainty.",
+      "palette_family": [
+        "hero",
+        "categorical",
+        "grayscale"
+      ],
+      "limits": "No fabricated CI from means; labels preserve exact key values.",
+      "kind": "chart",
+      "aliases": [
+        "pointplot",
+        "forest_plot",
+        "forest",
+        "coefficient_plot",
+        "caterpillar",
+        "event_study"
+      ],
+      "variants": [
+        "point_only",
+        "reported_interval",
+        "forest",
+        "coefficient",
+        "event_study",
+        "restricted_mean_difference"
+      ],
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Original evidence contract with mapped upstream recipe/API references; no claim that every variant is locally executable.",
+      "variant_requirements": {
+        "reported_interval": {
+          "required_fields": [
+            "lower",
+            "upper"
+          ],
+          "required_conditions": [
+            "uncertainty_defined"
+          ]
+        },
+        "forest": {
+          "required_fields": [
+            "lower",
+            "upper",
+            "reference"
+          ],
+          "required_conditions": [
+            "uncertainty_defined",
+            "effect_measure_defined"
+          ]
+        },
+        "event_study": {
+          "required_fields": [
+            "event_time",
+            "lower",
+            "upper"
+          ],
+          "required_conditions": [
+            "uncertainty_defined",
+            "event_reference_defined"
+          ]
+        },
+        "restricted_mean_difference": {
+          "required_fields": [
+            "horizon"
+          ],
+          "required_conditions": [
+            "event_definition_defined",
+            "restricted_mean_defined"
+          ]
+        },
+        "point_only": {
+          "required_fields": [],
+          "required_conditions": []
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "grouped_bar",
+      "name": "Grouped bars",
+      "intents": [
+        "group_comparison"
+      ],
+      "question": "Compare a few methods across a few conditions",
+      "family": "group_comparison",
+      "required_fields": [
+        "method",
+        "group",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Common zero baseline; category color plus optional sparse hatch.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Keep groups and labels distinct. For close scores, expose the gap on a common scale while preserving the zero baseline for bar length.",
+      "kind": "chart",
+      "aliases": [
+        "bar",
+        "barh",
+        "barplot",
+        "countplot",
+        "circular_grouped_bar",
+        "bar_scatter",
+        "clinical_waterfall"
+      ],
+      "variants": [
+        "vertical",
+        "horizontal",
+        "ungrouped",
+        "grouped",
+        "count",
+        "circular",
+        "raw_points_overlay",
+        "ranked_individual_change"
+      ],
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "databricks_scientific_figures",
+          "source_path": "references/biopharma-domains.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Original evidence contract with mapped upstream recipe/API references; no claim that every variant is locally executable.",
+      "variant_requirements": {
+        "count": {
+          "required_fields": [
+            "count"
+          ],
+          "required_conditions": [
+            "counting_unit_defined"
+          ]
+        },
+        "circular": {
+          "required_fields": [],
+          "required_conditions": [
+            "angular_order_defined"
+          ]
+        },
+        "raw_points_overlay": {
+          "required_fields": [
+            "observation_id",
+            "raw_value"
+          ],
+          "required_conditions": [
+            "empirical_sample_defined"
+          ]
+        },
+        "ranked_individual_change": {
+          "required_fields": [
+            "subject_id",
+            "reference"
+          ],
+          "required_conditions": [
+            "reference_defined"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "tradeoff_scatter",
+      "name": "Trade-off scatter",
+      "intents": [
+        "tradeoff"
+      ],
+      "question": "Compare quality and cost together",
+      "family": "tradeoff",
+      "required_fields": [
+        "method",
+        "x",
+        "y"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Position encodes two metrics; shape can encode a second category.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Comparable protocols only; Pareto frontier is optional, not interpolation.",
+      "panel_consolidation": "Compare shared-coordinate and faceted views at final print width. Merge only when comparability, information and readability are preserved; otherwise share rows/legend or retain facets. Never pool experimental cohorts for layout.",
+      "kind": "chart",
+      "aliases": [
+        "scatter",
+        "scatterplot",
+        "grouped_scatter",
+        "paired_scatter"
+      ],
+      "variants": [
+        "plain_scatter",
+        "categorical_scatter",
+        "pareto_frontier",
+        "identity_reference",
+        "meta_analysis_funnel"
+      ],
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "comparable_protocol"
+      ],
+      "recipe_scope": "Original evidence contract with mapped upstream recipe/API references; no claim that every variant is locally executable.",
+      "variant_requirements": {
+        "paired_scatter": {
+          "required_fields": [
+            "observation_id"
+          ],
+          "required_conditions": [
+            "paired"
+          ]
+        },
+        "meta_analysis_funnel": {
+          "required_fields": [
+            "effect",
+            "standard_error"
+          ],
+          "required_conditions": [
+            "effect_measure_defined",
+            "uncertainty_defined"
+          ]
+        },
+        "pareto_frontier": {
+          "required_fields": [],
+          "required_conditions": [
+            "objective_directions_defined"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "small_multiples",
+      "name": "Small multiples",
+      "intents": [
+        "within_group"
+      ],
+      "question": "Compare methods within repeated conditions",
+      "family": "within_group",
+      "required_fields": [
+        "panel",
+        "method",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Identical encoding and order; shared scales when meaningful.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Facet only if within-group question outweighs cross-panel comparison cost.",
+      "panel_consolidation": "Compare shared-coordinate and faceted views at final print width. Merge only when comparability, information and readability are preserved; otherwise share rows/legend or retain facets. Never pool experimental cohorts for layout.",
+      "kind": "layout",
+      "aliases": [
+        "FacetGrid",
+        "relplot",
+        "catplot",
+        "displot",
+        "lmplot"
+      ],
+      "variants": [
+        "row_facets",
+        "column_facets",
+        "grid_facets"
+      ],
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Original evidence contract with mapped upstream recipe/API references; no claim that every variant is locally executable.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "paired_dumbbell",
+      "name": "Paired dumbbells",
+      "intents": [
+        "paired_change"
+      ],
+      "question": "Compare before and after for each matched method/condition",
+      "family": "paired_change",
+      "required_fields": [
+        "method",
+        "before",
+        "after"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Two endpoints and connecting segment; state which endpoint is which.",
+      "palette_family": [
+        "hero",
+        "categorical",
+        "grayscale"
+      ],
+      "limits": "Pair identity must be real; retain important absolute endpoints and deltas.",
+      "panel_consolidation": "Compare shared-coordinate and faceted views at final print width. Merge only when comparability, information and readability are preserved; otherwise share rows/legend or retain facets. Never pool experimental cohorts for layout.",
+      "kind": "chart",
+      "aliases": [
+        "dumbbell",
+        "paired",
+        "slopegraph"
+      ],
+      "variants": [
+        "horizontal",
+        "vertical",
+        "paired_aggregate"
+      ],
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "paired"
+      ],
+      "recipe_scope": "Original evidence contract with mapped upstream recipe/API references; no claim that every variant is locally executable.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "delta_plot",
+      "name": "Delta from reference",
+      "intents": [
+        "reference_change"
+      ],
+      "question": "Compare change against one meaningful reference",
+      "family": "reference_change",
+      "required_fields": [
+        "method",
+        "delta",
+        "reference"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Zero line plus signed position; optional absolute value column.",
+      "palette_family": [
+        "diverging",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Do not imply absolute level from delta alone; source and recomputed deltas differ.",
+      "kind": "chart",
+      "aliases": [
+        "difference_plot",
+        "paired_difference"
+      ],
+      "variants": [
+        "absolute_delta",
+        "relative_delta"
+      ],
+      "source_refs": [
+        {
+          "source_id": "paper_method_figures",
+          "source_path": "references/chart-recipes.md",
+          "usage": "original"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "reference_defined"
+      ],
+      "recipe_scope": "Original evidence contract with mapped upstream recipe/API references; no claim that every variant is locally executable.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "heatmap",
+      "name": "Annotated heatmap",
+      "intents": [
+        "matrix"
+      ],
+      "question": "Find structured patterns in a dense matrix",
+      "family": "matrix",
+      "required_fields": [
+        "row",
+        "column",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Color encodes magnitude or signed change; exact cell labels and group headings.",
+      "palette_family": [
+        "sequential",
+        "diverging",
+        "grayscale"
+      ],
+      "limits": "Make the pattern across both dimensions legible. Supply exact lookups separately. Center signed values on a meaningful reference.",
+      "kind": "chart",
+      "aliases": [
+        "corr_matrix",
+        "correlogram",
+        "clustermap",
+        "confusion_matrix",
+        "cohort_retention",
+        "dot_heatmap",
+        "Hinton"
+      ],
+      "variants": [
+        "annotated",
+        "correlation",
+        "clustered",
+        "confusion",
+        "retention",
+        "dot_matrix",
+        "area_matrix",
+        "dominance_matrix",
+        "paired_difference_matrix"
+      ],
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Original evidence contract with mapped upstream recipe/API references; no claim that every variant is locally executable.",
+      "variant_requirements": {
+        "correlation": {
+          "required_fields": [],
+          "required_conditions": [
+            "correlation_defined"
+          ]
+        },
+        "clustered": {
+          "required_fields": [],
+          "required_conditions": [
+            "clustering_defined"
+          ]
+        },
+        "confusion": {
+          "required_fields": [
+            "actual_class",
+            "predicted_class",
+            "count"
+          ],
+          "required_conditions": [
+            "class_universe_defined",
+            "normalization_defined"
+          ]
+        },
+        "retention": {
+          "required_fields": [
+            "denominator"
+          ],
+          "required_conditions": [
+            "cohort_denominator_defined"
+          ]
+        },
+        "dot_matrix": {
+          "required_fields": [
+            "size_value"
+          ],
+          "required_conditions": [
+            "nonnegative_size"
+          ]
+        },
+        "area_matrix": {
+          "required_fields": [],
+          "required_conditions": [
+            "area_scale_defined"
+          ]
+        },
+        "dominance_matrix": {
+          "required_fields": [],
+          "required_conditions": [
+            "objective_directions_defined",
+            "comparable_protocol"
+          ]
+        },
+        "paired_difference_matrix": {
+          "required_fields": [
+            "reference"
+          ],
+          "required_conditions": [
+            "paired",
+            "reference_defined"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "line_budget",
+      "name": "Budget response curves",
+      "intents": [
+        "trend"
+      ],
+      "question": "Compare responses across ordered budgets",
+      "family": "trend",
+      "required_fields": [
+        "method",
+        "budget",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Ordered x; direct segments, visible markers; no interpolation across missing samples.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "No invented clipped points or smoothing of digitized curves.",
+      "panel_consolidation": "Compare shared-coordinate and faceted views at final print width. Merge only when comparability, information and readability are preserved; otherwise share rows/legend or retain facets. Never pool experimental cohorts for layout.",
+      "kind": "chart",
+      "aliases": [
+        "line",
+        "lineplot",
+        "time_series",
+        "dose_response",
+        "spider_longitudinal",
+        "PDP",
+        "ICE"
+      ],
+      "variants": [
+        "ordered_budget",
+        "time_series",
+        "dose_response",
+        "uncertainty_band",
+        "fan_chart",
+        "spaghetti",
+        "horizon",
+        "partial_dependence",
+        "individual_conditional_expectation"
+      ],
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "ordered_coordinate"
+      ],
+      "recipe_scope": "Original evidence contract with mapped upstream recipe/API references; no claim that every variant is locally executable.",
+      "variant_requirements": {
+        "uncertainty_band": {
+          "required_fields": [
+            "lower",
+            "upper"
+          ],
+          "required_conditions": [
+            "uncertainty_defined"
+          ]
+        },
+        "fan_chart": {
+          "required_fields": [
+            "quantile",
+            "probability"
+          ],
+          "required_conditions": [
+            "quantiles_defined"
+          ]
+        },
+        "partial_dependence": {
+          "required_fields": [],
+          "required_conditions": [
+            "model_explanation_defined"
+          ]
+        },
+        "individual_conditional_expectation": {
+          "required_fields": [
+            "observation_id"
+          ],
+          "required_conditions": [
+            "model_explanation_defined"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "ecdf",
+      "name": "Empirical CDF",
+      "intents": [
+        "distribution_tail"
+      ],
+      "question": "Compare tails and fractions within a resource budget",
+      "family": "distribution_tail",
+      "required_fields": [
+        "method",
+        "observation_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Exact steps; preserve zeros and tails; disclose N and censoring.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Compute steps only from actual observations with a declared sampling unit. Published CDF coordinates may be redrawn; means/SD do not supply samples. Retain censoring and gaps; censored event times require a survival estimator.",
+      "kind": "chart",
+      "aliases": [
+        "ecdfplot",
+        "empirical_cdf"
+      ],
+      "variants": [
+        "unweighted",
+        "weighted",
+        "supplied_curve_redraw"
+      ],
+      "source_refs": [
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Original evidence contract with mapped upstream recipe/API references; no claim that every variant is locally executable.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "method",
+            "observation_id",
+            "value"
+          ],
+          "required_conditions": [
+            "empirical_sample_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "method",
+            "value",
+            "cumulative_probability"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "method",
+            "value",
+            "cumulative_probability"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "stacked_outcomes",
+      "name": "Outcome composition",
+      "intents": [
+        "composition"
+      ],
+      "question": "Compare disjoint outcome fractions",
+      "family": "composition",
+      "required_fields": [
+        "method",
+        "stratum",
+        "count",
+        "denominator"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate"
+      ],
+      "encoding": "Stack count or proportion; meaningful ordinal category sequence.",
+      "palette_family": [
+        "sequential",
+        "categorical",
+        "grayscale"
+      ],
+      "limits": "Strata exhaustive/disjoint and counts sum to N; document different denominators.",
+      "kind": "chart",
+      "aliases": [
+        "stacked_bar",
+        "stacked_ratio_barh",
+        "circular_stacked_bar"
+      ],
+      "variants": [
+        "count",
+        "proportion",
+        "horizontal",
+        "vertical",
+        "circular"
+      ],
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "partition_defined",
+        "denominator_defined"
+      ],
+      "recipe_scope": "Original evidence contract with mapped upstream recipe/API references; no claim that every variant is locally executable.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "distribution",
+      "name": "Box plot (legacy distribution ID)",
+      "intents": [
+        "spread"
+      ],
+      "question": "Inspect spread, outliers and repeated observations",
+      "family": "spread",
+      "required_fields": [
+        "method",
+        "observation_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Median, quartiles and explicitly defined whiskers; observed outliers remain observations.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Means and SD cannot determine a box. Supplied quantiles/whiskers may be redrawn without reconstructing samples; do not invent outlier dots.",
+      "kind": "chart",
+      "aliases": [
+        "box",
+        "boxplot",
+        "observed_distribution"
+      ],
+      "variants": [
+        "vertical",
+        "horizontal",
+        "supplied_box_statistics"
+      ],
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Original evidence contract with mapped upstream recipe/API references; no claim that every variant is locally executable.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "method",
+            "observation_id",
+            "value"
+          ],
+          "required_conditions": [
+            "empirical_sample_defined",
+            "box_statistics_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "method",
+            "q1",
+            "median",
+            "q3",
+            "whisker_low",
+            "whisker_high"
+          ],
+          "required_conditions": [
+            "box_statistics_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "method",
+            "q1",
+            "median",
+            "q3",
+            "whisker_low",
+            "whisker_high"
+          ],
+          "required_conditions": [
+            "box_statistics_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "annotated_table",
+      "name": "Annotated table",
+      "intents": [
+        "exact_lookup"
+      ],
+      "question": "Look up exact multi-metric values and definitions",
+      "family": "exact_lookup",
+      "required_fields": [
+        "row",
+        "column",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Aligned numeric columns, units and minimal rules; optional in-cell tint.",
+      "palette_family": [
+        "grayscale",
+        "hero",
+        "sequential"
+      ],
+      "limits": "Avoid redundant dense color; preserve printed uncertainty and subgroup headings.",
+      "kind": "table",
+      "aliases": [
+        "numeric_table",
+        "publication_table"
+      ],
+      "variants": [
+        "plain",
+        "interval_columns",
+        "in_cell_marks"
+      ],
+      "source_refs": [
+        {
+          "source_id": "paper_method_figures",
+          "source_path": "references/chart-recipes.md",
+          "usage": "original"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Original evidence contract with mapped upstream recipe/API references; no claim that every variant is locally executable.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "bubble",
+      "name": "Bubble scatter",
+      "intents": [
+        "multivariate_relationship"
+      ],
+      "question": "How do two metrics vary with a third nonnegative magnitude?",
+      "family": "multivariate_relationship",
+      "required_fields": [
+        "item",
+        "x",
+        "y",
+        "size_value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Two positions plus area; color is optional.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Scale marker area, not radius, to magnitude and include a size legend; occlusion is not absence.",
+      "aliases": [
+        "bubble_chart",
+        "sized_scatter"
+      ],
+      "variants": [
+        "area_scaled",
+        "numeric_color"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "nonnegative_size",
+        "comparable_protocol"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "histogram",
+      "name": "Histogram",
+      "intents": [
+        "distribution_shape"
+      ],
+      "question": "How many observations occupy each defined value interval?",
+      "family": "distribution_shape",
+      "required_fields": [
+        "observation_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Adjacent bins encode count or density.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Disclose bin edges and normalization; density integrates by bin width. Aggregate means do not supply bins.",
+      "aliases": [
+        "hist",
+        "histplot"
+      ],
+      "variants": [
+        "count",
+        "probability",
+        "density",
+        "stacked",
+        "cumulative"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "observation_id",
+            "value"
+          ],
+          "required_conditions": [
+            "empirical_sample_defined",
+            "bins_defined",
+            "normalization_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "bin_left",
+            "bin_right",
+            "bin_value"
+          ],
+          "required_conditions": [
+            "bins_defined",
+            "normalization_defined"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "bin_left",
+            "bin_right",
+            "bin_value"
+          ],
+          "required_conditions": [
+            "bins_defined",
+            "normalization_defined",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "kde",
+      "name": "Kernel density",
+      "intents": [
+        "distribution_shape"
+      ],
+      "question": "Where is observed probability mass concentrated under an explicit smoothing model?",
+      "family": "distribution_shape",
+      "required_fields": [
+        "observation_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Density height or contours represent an estimated distribution.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Raw observations are needed to estimate density. A reported density curve is redraw-only; disclose bandwidth, support, normalization and boundary bias. No density from means.",
+      "aliases": [
+        "density",
+        "kdeplot"
+      ],
+      "variants": [
+        "univariate",
+        "bivariate",
+        "filled",
+        "supplied_curve_redraw"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "observation_id",
+            "value"
+          ],
+          "required_conditions": [
+            "empirical_sample_defined",
+            "density_estimator_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "value",
+            "density"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "value",
+            "density"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "variant_requirements": {
+        "bivariate": {
+          "required_fields": [
+            "x",
+            "y"
+          ],
+          "required_conditions": [
+            "bivariate_sample_defined",
+            "density_estimator_defined"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "binned_density",
+      "name": "Bivariate binned counts",
+      "intents": [
+        "dense_relationship"
+      ],
+      "question": "Where do paired observations accumulate without point overplotting?",
+      "family": "dense_relationship",
+      "required_fields": [
+        "observation_id",
+        "x",
+        "y"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Cell color encodes count, density or a named within-cell statistic.",
+      "palette_family": [
+        "sequential",
+        "grayscale"
+      ],
+      "limits": "Retain paired coordinates, common bins and normalization. Means cannot produce a count field; supplied cells cannot recover observations.",
+      "aliases": [
+        "hexbin",
+        "hist2d",
+        "histogram2d"
+      ],
+      "variants": [
+        "hexagonal",
+        "rectangular",
+        "count",
+        "density",
+        "weighted"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "observation_id",
+            "x",
+            "y"
+          ],
+          "required_conditions": [
+            "bivariate_sample_defined",
+            "bins_defined",
+            "normalization_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "cell_id",
+            "x_bounds",
+            "y_bounds",
+            "bin_value"
+          ],
+          "required_conditions": [
+            "bins_defined",
+            "normalization_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "cell_id",
+            "x_bounds",
+            "y_bounds",
+            "bin_value"
+          ],
+          "required_conditions": [
+            "bins_defined",
+            "normalization_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "violin",
+      "name": "Violin distribution",
+      "intents": [
+        "spread"
+      ],
+      "question": "How does the shape of each observed distribution differ?",
+      "family": "spread",
+      "required_fields": [
+        "method",
+        "observation_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw"
+      ],
+      "encoding": "Mirrored density width with optional reported quantiles.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Do not fabricate samples or a smooth shape from summary moments. Disclose bandwidth, support, N and group normalization.",
+      "aliases": [
+        "violinplot"
+      ],
+      "variants": [
+        "full",
+        "half",
+        "split",
+        "horizontal",
+        "vertical"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "empirical_sample_defined",
+        "density_estimator_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "boxen",
+      "name": "Letter-value plot",
+      "intents": [
+        "spread"
+      ],
+      "question": "How do nested quantile intervals reveal central and tail spread?",
+      "family": "spread",
+      "required_fields": [
+        "method",
+        "observation_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Nested boxes encode declared quantile intervals.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Nested quantiles need actual observations or supplied quantile levels; show effective N and avoid unsupported tail resolution.",
+      "aliases": [
+        "boxenplot",
+        "letter_value"
+      ],
+      "variants": [
+        "vertical",
+        "horizontal",
+        "supplied_quantiles"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "method",
+            "observation_id",
+            "value"
+          ],
+          "required_conditions": [
+            "empirical_sample_defined",
+            "quantiles_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "method",
+            "probability_lower",
+            "probability_upper",
+            "lower",
+            "upper"
+          ],
+          "required_conditions": [
+            "quantiles_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "method",
+            "probability_lower",
+            "probability_upper",
+            "lower",
+            "upper"
+          ],
+          "required_conditions": [
+            "quantiles_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "strip",
+      "name": "Observed point distribution",
+      "intents": [
+        "spread"
+      ],
+      "question": "Which individual observations and clusters are present in each group?",
+      "family": "spread",
+      "required_fields": [
+        "method",
+        "observation_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw"
+      ],
+      "encoding": "Each mark is one real observation.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Jitter changes display position only. State any subsampling and retain extrema separately; duplicate observations must not be silently removed.",
+      "aliases": [
+        "stripplot",
+        "swarmplot",
+        "swarm",
+        "beeswarm",
+        "rugplot",
+        "SHAP_beeswarm"
+      ],
+      "variants": [
+        "strip",
+        "jitter",
+        "swarm",
+        "rug",
+        "horizontal",
+        "vertical",
+        "feature_attribution"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "empirical_sample_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "variant_requirements": {
+        "feature_attribution": {
+          "required_fields": [
+            "feature",
+            "attribution"
+          ],
+          "required_conditions": [
+            "model_explanation_defined"
+          ]
+        }
+      },
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "regression",
+      "name": "Regression display",
+      "intents": [
+        "model_fit"
+      ],
+      "question": "How does an explicitly fitted response vary with a predictor?",
+      "family": "model_fit",
+      "required_fields": [
+        "observation_id",
+        "x",
+        "y"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Observed pairs plus a declared fitted response.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Declare model, estimation population and fit range. Correlation is not causation; bands need an uncertainty method. Aggregate coordinate redraw is not a new individual-level fit.",
+      "aliases": [
+        "regplot",
+        "lmplot",
+        "fitted_curve"
+      ],
+      "variants": [
+        "linear",
+        "polynomial",
+        "logistic",
+        "robust",
+        "lowess",
+        "supplied_fit"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "observation_id",
+            "x",
+            "y"
+          ],
+          "required_conditions": [
+            "paired",
+            "model_fit_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "x",
+            "fitted_value"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "model_fit_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "x",
+            "fitted_value"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "model_fit_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "residual",
+      "name": "Residual diagnostic",
+      "intents": [
+        "model_diagnostic"
+      ],
+      "question": "Where does a fitted model systematically miss observed values?",
+      "family": "model_diagnostic",
+      "required_fields": [
+        "observation_id",
+        "fitted_value",
+        "residual"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate"
+      ],
+      "encoding": "Residual position around an explicit zero reference.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Residual sign, units and fit provenance must be explicit; a flat pattern alone does not establish model validity.",
+      "aliases": [
+        "residplot"
+      ],
+      "variants": [
+        "versus_fitted",
+        "versus_predictor",
+        "standardized"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "residual_definition_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "contour",
+      "name": "Scalar-field contour",
+      "intents": [
+        "field"
+      ],
+      "question": "How does a measured or evaluated scalar vary over two coordinates?",
+      "family": "field",
+      "required_fields": [
+        "x",
+        "y",
+        "scalar_value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Iso-value curves or filled levels on a 2D domain.",
+      "palette_family": [
+        "sequential",
+        "diverging",
+        "grayscale"
+      ],
+      "limits": "State interpolation and sampled domain. No surface outside supported coordinates; a 3D viewpoint can hide extrema.",
+      "aliases": [
+        "contour2d",
+        "contourf",
+        "contour3d"
+      ],
+      "variants": [
+        "line",
+        "filled",
+        "triangulated",
+        "3d_projection",
+        "iso_performance"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "field_sampling_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "pie",
+      "name": "Pie or donut",
+      "intents": [
+        "composition"
+      ],
+      "question": "What share does each disjoint part contribute to one total?",
+      "family": "composition",
+      "required_fields": [
+        "category",
+        "count",
+        "denominator"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Angle and sector area encode a proportion.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Make small differences legible with aligned references or direct values. Show the denominator and any missing category. Preserve proportional sector areas.",
+      "aliases": [
+        "donut",
+        "pie_chart"
+      ],
+      "variants": [
+        "pie",
+        "donut"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "partition_defined",
+        "denominator_defined",
+        "nonnegative_values"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "polar",
+      "name": "Polar coordinates",
+      "intents": [
+        "directional"
+      ],
+      "question": "How does a value change with a genuinely cyclic or directional coordinate?",
+      "family": "directional",
+      "required_fields": [
+        "angle",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Angle and radial position encode directional measurements.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "State angle units, origin and direction; joining endpoints is valid only for the cyclic domain. Circular categorical rankings are variants, not new evidence.",
+      "aliases": [
+        "polar_plot",
+        "rose_plot"
+      ],
+      "variants": [
+        "polar_line",
+        "radial_bar",
+        "rose"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "angular_convention_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "radar",
+      "name": "Radar profile",
+      "intents": [
+        "multivariate_profile"
+      ],
+      "question": "How do a few entities compare across explicitly normalized dimensions?",
+      "family": "multivariate_profile",
+      "required_fields": [
+        "method",
+        "dimension",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Values on fixed radial axes.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Expose normalization, dimension ordering and directions. Polygon area is not an overall score; aligned dots are often more precise.",
+      "aliases": [
+        "spider",
+        "radar_chart"
+      ],
+      "variants": [
+        "line",
+        "filled"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "multivariate_scale_defined",
+        "angular_order_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "quiver",
+      "name": "Vector field arrows",
+      "intents": [
+        "vector_field"
+      ],
+      "question": "What direction and magnitude does the sampled vector field have?",
+      "family": "vector_field",
+      "required_fields": [
+        "x",
+        "y",
+        "u",
+        "v"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Arrow direction and calibrated length show vectors.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Declare arrow scale and coordinate units; arrow length must not silently imply a physical time step.",
+      "aliases": [
+        "vector_field"
+      ],
+      "variants": [
+        "2d",
+        "3d"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "vector_units_defined",
+        "field_sampling_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "variant_requirements": {
+        "3d": {
+          "required_fields": [
+            "z",
+            "w"
+          ],
+          "required_conditions": [
+            "coordinate_system_defined"
+          ],
+          "allowed_evidence": [
+            "raw",
+            "aggregate"
+          ]
+        }
+      },
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "streamplot",
+      "name": "Streamlines",
+      "intents": [
+        "vector_field"
+      ],
+      "question": "What paths follow a steady vector field?",
+      "family": "vector_field",
+      "required_fields": [
+        "x",
+        "y",
+        "u",
+        "v"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Integrated curves follow a documented vector field.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Interpolation, seed density and integration assumptions matter. Streamlines are not particle trajectories in a time-varying field.",
+      "aliases": [
+        "streamline",
+        "stream_plot"
+      ],
+      "variants": [
+        "uniform_grid",
+        "justified_resampling"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "vector_units_defined",
+        "field_sampling_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "area",
+      "name": "Area profile",
+      "intents": [
+        "trend_composition"
+      ],
+      "question": "How does magnitude or additive composition vary along an ordered coordinate?",
+      "family": "trend_composition",
+      "required_fields": [
+        "method",
+        "x",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Baseline-to-value area or cumulative stacked bands.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "A filled area implies a baseline; stacked components must be additive. Middle layers are poor for exact comparison.",
+      "aliases": [
+        "area_chart",
+        "stackplot"
+      ],
+      "variants": [
+        "single",
+        "stacked",
+        "normalized"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "ordered_coordinate"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "variant_requirements": {
+        "stacked": {
+          "required_fields": [
+            "component"
+          ],
+          "required_conditions": [
+            "additive_components",
+            "nonnegative_values"
+          ]
+        },
+        "normalized": {
+          "required_fields": [
+            "component",
+            "denominator"
+          ],
+          "required_conditions": [
+            "additive_components",
+            "denominator_defined"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "scatter3d",
+      "name": "Three-dimensional scatter",
+      "intents": [
+        "spatial_relationship"
+      ],
+      "question": "Is a third spatial coordinate essential to the observed relationship?",
+      "family": "spatial_relationship",
+      "required_fields": [
+        "item",
+        "x",
+        "y",
+        "z"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate"
+      ],
+      "encoding": "Three positions; optional color encodes a separate quantity.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Review occlusion and projection; compare a 2D projection or facets when these preserve the question.",
+      "aliases": [
+        "3d_scatter"
+      ],
+      "variants": [
+        "points",
+        "numeric_color"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "coordinate_system_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "surface3d",
+      "name": "Surface or wireframe",
+      "intents": [
+        "field"
+      ],
+      "question": "What scalar field geometry is best understood in three dimensions?",
+      "family": "field",
+      "required_fields": [
+        "x",
+        "y",
+        "scalar_value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate"
+      ],
+      "encoding": "Height and optional color encode a measured/evaluated field.",
+      "palette_family": [
+        "sequential",
+        "diverging",
+        "grayscale"
+      ],
+      "limits": "Expose sampling/downsampling and viewpoint; never interpolate missing regions without a documented model.",
+      "aliases": [
+        "plot_surface",
+        "plot_wireframe"
+      ],
+      "variants": [
+        "surface",
+        "wireframe",
+        "triangulated"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "field_sampling_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "stem",
+      "name": "Stem / lollipop",
+      "intents": [
+        "discrete_signal"
+      ],
+      "question": "Which discrete positions have nonzero magnitude relative to a baseline?",
+      "family": "discrete_signal",
+      "required_fields": [
+        "position",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Point endpoints with baseline-to-value stems.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Use a meaningful baseline; line length encodes magnitude and should not hide truncated origins.",
+      "aliases": [
+        "stem_plot",
+        "lollipop"
+      ],
+      "variants": [
+        "vertical",
+        "horizontal",
+        "lollipop"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "reference_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "step",
+      "name": "Step / staircase",
+      "intents": [
+        "piecewise"
+      ],
+      "question": "What value applies between explicit change points or bin edges?",
+      "family": "piecewise",
+      "required_fields": [
+        "edge",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Constant segments separated at declared boundaries.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "State edge inclusion and pre/post convention. Do not imply discontinuities absent from the source.",
+      "aliases": [
+        "stairs",
+        "step_plot"
+      ],
+      "variants": [
+        "pre",
+        "post",
+        "mid",
+        "filled_stairs"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "step_convention_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "timeline",
+      "name": "Interval / event timeline",
+      "intents": [
+        "temporal_execution"
+      ],
+      "question": "When do operations overlap, wait or occupy each resource?",
+      "family": "temporal_execution",
+      "required_fields": [
+        "lane",
+        "start",
+        "end"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Common-axis intervals and event markers grouped into lanes.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Use measured timestamps and distinguish elapsed from summed worker time. Unknown completion is open-ended, not zero duration; genomic axes require a declared assembly.",
+      "aliases": [
+        "gantt",
+        "broken_barh",
+        "swimmer",
+        "genome_tracks",
+        "event_raster"
+      ],
+      "variants": [
+        "interval",
+        "event_marks",
+        "swimmer",
+        "genomic_tracks"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "databricks_scientific_figures",
+          "source_path": "references/biopharma-domains.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "temporal_basis_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "variant_requirements": {
+        "genomic_tracks": {
+          "required_fields": [
+            "sequence",
+            "coordinate_start",
+            "coordinate_end"
+          ],
+          "required_conditions": [
+            "genome_reference_defined"
+          ]
+        },
+        "swimmer": {
+          "required_fields": [
+            "subject_id",
+            "event"
+          ],
+          "required_conditions": [
+            "event_definition_defined"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "qq",
+      "name": "Quantile–quantile comparison",
+      "intents": [
+        "distribution_diagnostic"
+      ],
+      "question": "Do two distributions have compatible location, scale and tail shape?",
+      "family": "distribution_diagnostic",
+      "required_fields": [
+        "observation_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Matched probability levels on two quantile axes.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Declare plotting positions and reference distribution; do not simulate samples from reported means. A reference line is not a goodness-of-fit test.",
+      "aliases": [
+        "qq_plot",
+        "Q-Q"
+      ],
+      "variants": [
+        "sample_vs_reference",
+        "sample_vs_sample",
+        "supplied_quantiles"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "observation_id",
+            "value"
+          ],
+          "required_conditions": [
+            "empirical_sample_defined",
+            "quantile_reference_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "probability",
+            "reference_quantile",
+            "sample_quantile"
+          ],
+          "required_conditions": [
+            "quantiles_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "probability",
+            "reference_quantile",
+            "sample_quantile"
+          ],
+          "required_conditions": [
+            "quantiles_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "ccdf",
+      "name": "Complementary empirical CDF",
+      "intents": [
+        "distribution_tail"
+      ],
+      "question": "How often does cost exceed a threshold, including rare large values?",
+      "family": "distribution_tail",
+      "required_fields": [
+        "method",
+        "observation_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Probability of exceeding a threshold as exact steps.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Declare strict/non-strict exceedance and censoring. Never replace zero tail probability by an arbitrary epsilon or infer a distribution from means.",
+      "aliases": [
+        "survival_function_uncensored",
+        "exceedance_curve"
+      ],
+      "variants": [
+        "linear",
+        "log_tail",
+        "supplied_curve_redraw"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "paper_method_figures",
+          "source_path": "references/chart-recipes.md",
+          "usage": "original"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "method",
+            "observation_id",
+            "value"
+          ],
+          "required_conditions": [
+            "empirical_sample_defined",
+            "exceedance_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "method",
+            "value",
+            "exceedance_probability"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "method",
+            "value",
+            "exceedance_probability"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "tail_quantile",
+      "name": "Quantile / tail-latency curve",
+      "intents": [
+        "distribution_tail"
+      ],
+      "question": "How large is cost at stated service quantiles?",
+      "family": "distribution_tail",
+      "required_fields": [
+        "method",
+        "observation_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Quantile value versus declared probability.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Report quantile estimator and effective sample size. Max is not automatically p99; quantiles are not additive across components.",
+      "aliases": [
+        "quantile_curve",
+        "percentile_latency"
+      ],
+      "variants": [
+        "probability_axis",
+        "tail_probability_axis",
+        "supplied_quantiles"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "paper_method_figures",
+          "source_path": "references/chart-recipes.md",
+          "usage": "original"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "method",
+            "observation_id",
+            "value"
+          ],
+          "required_conditions": [
+            "empirical_sample_defined",
+            "quantiles_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "method",
+            "probability",
+            "quantile"
+          ],
+          "required_conditions": [
+            "quantiles_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "method",
+            "probability",
+            "quantile"
+          ],
+          "required_conditions": [
+            "quantiles_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "parallel_coordinates",
+      "name": "Parallel coordinates",
+      "intents": [
+        "multivariate_profile"
+      ],
+      "question": "Which multivariate profiles share patterns or trade-offs?",
+      "family": "multivariate_profile",
+      "required_fields": [
+        "item",
+        "dimension",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "One polyline per item across ordered variable axes.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "State each axis scale and direction; ordering changes crossings. Use sparse highlighting or facets when line tracking fails.",
+      "aliases": [
+        "parallel_sets_numeric"
+      ],
+      "variants": [
+        "raw_axes",
+        "normalized_axes",
+        "highlighted_subset"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "multivariate_scale_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "upset",
+      "name": "UpSet intersections",
+      "intents": [
+        "set_overlap"
+      ],
+      "question": "How large are exact intersections of several sets?",
+      "family": "set_overlap",
+      "required_fields": [
+        "element_id",
+        "set_id"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Intersection membership matrix aligned with intersection sizes.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Fix the set universe and intersection semantics; an omitted intersection is not necessarily empty. Counts alone do not recover members.",
+      "aliases": [
+        "upset_plot",
+        "intersection_plot"
+      ],
+      "variants": [
+        "exclusive_intersections",
+        "inclusive_intersections"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "element_id",
+            "set_id"
+          ],
+          "required_conditions": [
+            "set_universe_defined",
+            "intersection_semantics_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "intersection_membership",
+            "count"
+          ],
+          "required_conditions": [
+            "set_universe_defined",
+            "intersection_semantics_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "intersection_membership",
+            "count"
+          ],
+          "required_conditions": [
+            "set_universe_defined",
+            "intersection_semantics_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "volcano",
+      "name": "Volcano plot",
+      "intents": [
+        "effect_significance"
+      ],
+      "question": "Which effects combine large magnitude with supplied statistical evidence?",
+      "family": "effect_significance",
+      "required_fields": [
+        "feature_id",
+        "effect",
+        "p_value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Effect position versus negative log significance.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Specify effect units and multiple-testing method. Threshold lines are analysis choices; zero p-values need reported precision bounds, not invented magnitudes.",
+      "aliases": [
+        "volcano_plot"
+      ],
+      "variants": [
+        "p_value",
+        "adjusted_p_value"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "databricks_scientific_figures",
+          "source_path": "references/biopharma-domains.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "effect_measure_defined",
+        "multiplicity_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "embedding",
+      "name": "Low-dimensional embedding",
+      "intents": [
+        "representation"
+      ],
+      "question": "Which neighborhood patterns are visible in a supplied representation?",
+      "family": "representation",
+      "required_fields": [
+        "item",
+        "component_1",
+        "component_2"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Points in documented reduced coordinates.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Disclose input features, preprocessing, algorithm, seed and fitting scope. Distances/cluster area in nonlinear embeddings are not calibrated global similarities.",
+      "aliases": [
+        "dimreduce",
+        "UMAP",
+        "t-SNE",
+        "PCA_scores"
+      ],
+      "variants": [
+        "pca_scores",
+        "umap",
+        "tsne",
+        "supplied_embedding"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "embedding_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "pca_biplot",
+      "name": "PCA biplot",
+      "intents": [
+        "representation"
+      ],
+      "question": "How do observations and variable loadings relate in a stated PCA projection?",
+      "family": "representation",
+      "required_fields": [
+        "item",
+        "component_1",
+        "component_2",
+        "variable",
+        "loading_1",
+        "loading_2"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "PCA scores with variable loading vectors.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "State centering, scaling, explained variance and score/loading scaling. Arrow length only has meaning under that convention.",
+      "aliases": [
+        "biplot"
+      ],
+      "variants": [
+        "scores_and_loadings",
+        "scaled_arrows"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "pca_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "roc",
+      "name": "ROC curve",
+      "intents": [
+        "classifier_evaluation"
+      ],
+      "question": "How do true-positive and false-positive rates trade off over thresholds?",
+      "family": "classifier_evaluation",
+      "required_fields": [
+        "observation_id",
+        "truth",
+        "score"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "TPR versus FPR at documented thresholds.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Actual labels/scores or supplied threshold counts/coordinates are required. Declare class, weights and averaging; never infer a curve from accuracy or AUC.",
+      "aliases": [
+        "roc_curve"
+      ],
+      "variants": [
+        "binary",
+        "one_vs_rest",
+        "macro_micro",
+        "supplied_curve_redraw"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "observation_id",
+            "truth",
+            "score"
+          ],
+          "required_conditions": [
+            "threshold_predictions_defined",
+            "positive_class_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "false_positive_rate",
+            "true_positive_rate"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "positive_class_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "false_positive_rate",
+            "true_positive_rate"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "positive_class_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "precision_recall",
+      "name": "Precision–recall curve",
+      "intents": [
+        "classifier_evaluation"
+      ],
+      "question": "How does retrieval precision change as more positive cases are recovered?",
+      "family": "classifier_evaluation",
+      "required_fields": [
+        "observation_id",
+        "truth",
+        "score"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Precision versus recall across supplied thresholds.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Retain prevalence and averaging definition. AP and trapezoidal PR area are different; accuracy/AUC do not determine a PR curve.",
+      "aliases": [
+        "pr_curve",
+        "PR"
+      ],
+      "variants": [
+        "binary",
+        "one_vs_rest",
+        "macro_micro",
+        "supplied_curve_redraw"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "observation_id",
+            "truth",
+            "score"
+          ],
+          "required_conditions": [
+            "threshold_predictions_defined",
+            "positive_class_defined",
+            "prevalence_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "recall",
+            "precision"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "positive_class_defined",
+            "prevalence_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "recall",
+            "precision"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "positive_class_defined",
+            "prevalence_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "calibration",
+      "name": "Calibration / reliability",
+      "intents": [
+        "classifier_evaluation"
+      ],
+      "question": "Do predicted probabilities agree with observed event rates?",
+      "family": "classifier_evaluation",
+      "required_fields": [
+        "observation_id",
+        "truth",
+        "probability"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Observed event frequency versus predicted probability.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Declare binning and counts; add intervals only from a defined method. A mean predicted probability alone cannot provide reliability or calibration error.",
+      "aliases": [
+        "reliability_diagram"
+      ],
+      "variants": [
+        "binned",
+        "smoothed",
+        "supplied_curve_redraw"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "observation_id",
+            "truth",
+            "probability"
+          ],
+          "required_conditions": [
+            "probabilistic_predictions_defined",
+            "calibration_bins_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "bin_mean_probability",
+            "observed_rate",
+            "bin_count"
+          ],
+          "required_conditions": [
+            "calibration_bins_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "bin_mean_probability",
+            "observed_rate"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "bland_altman",
+      "name": "Bland–Altman agreement",
+      "intents": [
+        "measurement_agreement"
+      ],
+      "question": "How do paired measurement differences vary with their average?",
+      "family": "measurement_agreement",
+      "required_fields": [
+        "observation_id",
+        "measurement_a",
+        "measurement_b"
+      ],
+      "allowed_evidence": [
+        "raw"
+      ],
+      "encoding": "Pair average on x, pair difference on y, with justified agreement limits.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Correlation is not agreement. Define difference sign and limits; repeated measurements need an appropriate dependence model.",
+      "aliases": [
+        "agreement_plot"
+      ],
+      "variants": [
+        "absolute_difference",
+        "relative_difference",
+        "repeated_measure_adjusted"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "paired",
+        "agreement_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "funnel",
+      "name": "Stage funnel",
+      "intents": [
+        "stage_attrition"
+      ],
+      "question": "How many members of one declared cohort remain at each ordered stage?",
+      "family": "stage_attrition",
+      "required_fields": [
+        "stage",
+        "count",
+        "denominator"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Aligned stage widths with count and denominator labels.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Do not mix overlapping or changing cohorts as a single conversion path. A meta-analysis funnel is a scatter variant, not this chart.",
+      "aliases": [
+        "conversion_funnel"
+      ],
+      "variants": [
+        "count",
+        "proportion"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "ordered_stages",
+        "cohort_denominator_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "waterfall",
+      "name": "Additive change waterfall",
+      "intents": [
+        "additive_change"
+      ],
+      "question": "Which signed components reconcile a starting and ending total?",
+      "family": "additive_change",
+      "required_fields": [
+        "component",
+        "change",
+        "order"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Signed increments and explicit subtotal/total marks.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Verify reconciliation and units. Independent subject changes use zero-origin bars rather than cumulative addition; this variant needs subject identity.",
+      "aliases": [
+        "waterfall_chart",
+        "contribution_bridge"
+      ],
+      "variants": [
+        "running_total",
+        "contribution",
+        "model_attribution"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "databricks_scientific_figures",
+          "source_path": "references/biopharma-domains.md",
+          "usage": "reference_only"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "additive_changes",
+        "reference_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "variant_requirements": {
+        "model_attribution": {
+          "required_fields": [
+            "feature",
+            "attribution",
+            "model_output",
+            "baseline_output"
+          ],
+          "required_conditions": [
+            "model_explanation_defined",
+            "additive_changes"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "sankey",
+      "name": "Quantified flow",
+      "intents": [
+        "flow"
+      ],
+      "question": "How much quantity moves between named states?",
+      "family": "flow",
+      "required_fields": [
+        "source",
+        "target",
+        "flow_value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Link width encodes flow between identified nodes.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Each flow must have a stated unit and conserved accounting, with sources/sinks or losses explicit. Edge weight does not establish causality.",
+      "aliases": [
+        "alluvial",
+        "parallel_sets"
+      ],
+      "variants": [
+        "directed_flow",
+        "staged_alluvial"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "conserved_flow",
+        "nonnegative_values"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "treemap",
+      "name": "Treemap hierarchy",
+      "intents": [
+        "hierarchical_composition"
+      ],
+      "question": "How is a nonnegative total divided across a hierarchy?",
+      "family": "hierarchical_composition",
+      "required_fields": [
+        "node_id",
+        "parent_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Nested rectangle area encodes share.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Validate acyclic parent links and parent totals; do not double-count descendants. Small rectangles impair exact comparison.",
+      "aliases": [
+        "nested_rectangles"
+      ],
+      "variants": [
+        "squarified",
+        "slice_dice"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "hierarchy_defined",
+        "nonnegative_values"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "sunburst",
+      "name": "Radial hierarchy",
+      "intents": [
+        "hierarchical_composition"
+      ],
+      "question": "How do nested categorical parts contribute within each parent?",
+      "family": "hierarchical_composition",
+      "required_fields": [
+        "node_id",
+        "parent_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Nested angular partitions by hierarchy level.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "State parent-total semantics. Radial position is hierarchy depth; outer ring area should not be read as a common-scale amount.",
+      "aliases": [
+        "radial_hierarchy",
+        "icicle_radial"
+      ],
+      "variants": [
+        "sunburst",
+        "radial_partition"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "hierarchy_defined",
+        "nonnegative_values",
+        "angular_order_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "performance_profile",
+      "name": "Performance profile",
+      "intents": [
+        "multi_task_performance"
+      ],
+      "question": "What fraction of common tasks is solved within a factor of the best method?",
+      "family": "multi_task_performance",
+      "required_fields": [
+        "method",
+        "task_id",
+        "cost",
+        "status"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate"
+      ],
+      "encoding": "Fraction of tasks against relative cost threshold.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Define task universe, successful solve criterion, zero-cost handling and failure treatment before plotting. Do not delete failed or missing tasks to improve curves.",
+      "aliases": [
+        "Dolan_More_profile"
+      ],
+      "variants": [
+        "cost_ratio",
+        "time_ratio",
+        "quality_adjusted_eligible"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "paper_method_figures",
+          "source_path": "references/chart-recipes.md",
+          "usage": "original"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "benchmark_coverage_defined",
+        "ratio_policy_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "scaling",
+      "name": "Scaling curve",
+      "intents": [
+        "system_scaling"
+      ],
+      "question": "How do runtime, throughput or efficiency change with controlled resource count?",
+      "family": "system_scaling",
+      "required_fields": [
+        "method",
+        "resource_count",
+        "workload_size",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Measured response versus resource count with a labeled ideal reference.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Keep problem size fixed for strong scaling and per-resource work fixed for weak scaling. Specify baseline, hardware and included time.",
+      "aliases": [
+        "strong_scaling",
+        "weak_scaling",
+        "speedup",
+        "parallel_efficiency"
+      ],
+      "variants": [
+        "strong",
+        "weak",
+        "speedup",
+        "efficiency"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "paper_method_figures",
+          "source_path": "references/chart-recipes.md",
+          "usage": "original"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "scaling_protocol_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "roofline",
+      "name": "Roofline model",
+      "intents": [
+        "system_bound"
+      ],
+      "question": "Is achieved compute limited by memory traffic or peak compute under a declared model?",
+      "family": "system_bound",
+      "required_fields": [
+        "configuration",
+        "arithmetic_intensity",
+        "achieved_performance",
+        "compute_ceiling",
+        "bandwidth_ceiling"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Performance versus operations per byte with bandwidth and compute ceilings.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Define operation count, bytes moved and precision. The ceiling is a model bound, not a measurement or proof of bottleneck; effective and theoretical ceilings differ.",
+      "aliases": [
+        "roofline_plot"
+      ],
+      "variants": [
+        "single_ceiling",
+        "hierarchical_memory_ceiling"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "paper_method_figures",
+          "source_path": "references/chart-recipes.md",
+          "usage": "original"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "hardware_ceiling_defined",
+        "units_consistent"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "bandwidth_latency",
+      "name": "Bandwidth–latency response",
+      "intents": [
+        "system_transfer"
+      ],
+      "question": "How do transfer size, concurrency and load affect throughput and delay?",
+      "family": "system_transfer",
+      "required_fields": [
+        "configuration",
+        "transfer_size",
+        "latency",
+        "throughput"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Measured response against payload/load or aligned metric panels.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Specify one-way/round-trip, payload versus wire bytes, concurrency, warm-up, interval and percentile. Do not derive tail latency from mean throughput.",
+      "aliases": [
+        "latency_bandwidth",
+        "message_size_response"
+      ],
+      "variants": [
+        "size_sweep",
+        "load_sweep",
+        "throughput_latency_tradeoff"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "paper_method_figures",
+          "source_path": "references/chart-recipes.md",
+          "usage": "original"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "workload_defined",
+        "units_consistent"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "rank_cd",
+      "name": "Average ranks / critical differences",
+      "intents": [
+        "multi_task_rank"
+      ],
+      "question": "How do methods rank on common tasks under a prespecified multiple-comparison analysis?",
+      "family": "multi_task_rank",
+      "required_fields": [
+        "method",
+        "task_id",
+        "score"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Average-rank axis with only statistically justified comparison groups.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Declare direction, ties, complete task universe, test, correction and alpha. Do not draw non-significance links from mean ranks alone.",
+      "aliases": [
+        "critical_difference",
+        "CD_diagram",
+        "average_rank"
+      ],
+      "variants": [
+        "average_rank_only",
+        "critical_difference",
+        "pairwise_groups"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "paper_method_figures",
+          "source_path": "references/chart-recipes.md",
+          "usage": "original"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "method",
+            "task_id",
+            "score"
+          ],
+          "required_conditions": [
+            "paired",
+            "benchmark_coverage_defined",
+            "rank_test_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "method",
+            "average_rank",
+            "task_count"
+          ],
+          "required_conditions": [
+            "supplied_rank_analysis",
+            "rank_test_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "method",
+            "average_rank",
+            "task_count"
+          ],
+          "required_conditions": [
+            "supplied_rank_analysis",
+            "rank_test_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "survival",
+      "name": "Time-to-event curve",
+      "intents": [
+        "time_to_event"
+      ],
+      "question": "What fraction remains event-free over follow-up while accounting for censoring?",
+      "family": "time_to_event",
+      "required_fields": [
+        "subject_id",
+        "time",
+        "event"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Step survival or event-incidence probability versus follow-up.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Censored times are not completed events. Define endpoint, time origin, competing events and estimator; do not compute cumulative incidence as 1 minus KM when competing risks apply.",
+      "aliases": [
+        "Kaplan_Meier",
+        "KM",
+        "cumulative_incidence"
+      ],
+      "variants": [
+        "survival",
+        "competing_risk_cumulative_incidence",
+        "supplied_curve_redraw"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        },
+        {
+          "source_id": "databricks_scientific_figures",
+          "source_path": "references/biopharma-domains.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "subject_id",
+            "time",
+            "event"
+          ],
+          "required_conditions": [
+            "censored",
+            "event_definition_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "time",
+            "event_free_probability"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "event_definition_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "time",
+            "event_free_probability"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "event_definition_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "variant_requirements": {
+        "competing_risk_cumulative_incidence": {
+          "required_fields": [
+            "event_type"
+          ],
+          "required_conditions": [
+            "competing_risk_defined"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "network",
+      "name": "Network / interaction diagram",
+      "intents": [
+        "relational_structure"
+      ],
+      "question": "Which entities are connected and what do measured edge weights mean?",
+      "family": "relational_structure",
+      "required_fields": [
+        "source",
+        "target"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Nodes and edges; optional weights shown with calibrated widths.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Layout distance is not automatically data distance; preserve directedness, edge sign and missing-edge semantics. Chord width requires meaningful nonnegative quantity.",
+      "aliases": [
+        "node_link",
+        "arc_diagram",
+        "chord",
+        "circos",
+        "radial_dendrogram"
+      ],
+      "variants": [
+        "node_link",
+        "arc",
+        "chord",
+        "radial_tree"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "network_semantics_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "variant_requirements": {
+        "chord": {
+          "required_fields": [
+            "edge_weight"
+          ],
+          "required_conditions": [
+            "nonnegative_values"
+          ]
+        },
+        "radial_tree": {
+          "required_fields": [
+            "parent_id"
+          ],
+          "required_conditions": [
+            "hierarchy_defined"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "ternary",
+      "name": "Ternary composition",
+      "intents": [
+        "three_part_composition"
+      ],
+      "question": "How do three nonnegative components trade within a closed total?",
+      "family": "three_part_composition",
+      "required_fields": [
+        "item",
+        "component_a",
+        "component_b",
+        "component_c"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Barycentric position encodes three component shares.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "All three parts share a denominator and fixed sum. Closure induces dependence; ordinary Cartesian correlations may mislead.",
+      "aliases": [
+        "ternary_scatter",
+        "ternary_density"
+      ],
+      "variants": [
+        "scatter",
+        "binned_density",
+        "contour"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "composition_closed"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "mosaic",
+      "name": "Mosaic / Marimekko",
+      "intents": [
+        "contingency"
+      ],
+      "question": "How do joint categorical counts partition a known population?",
+      "family": "contingency",
+      "required_fields": [
+        "category_a",
+        "category_b",
+        "count"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Rectangle areas encode contingency counts.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Declare marginal widths and conditional heights; cell area must correspond to the stated count/proportion. Include empty and missing categories.",
+      "aliases": [
+        "Marimekko",
+        "mosaic_plot"
+      ],
+      "variants": [
+        "joint_area",
+        "conditional_width"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "contingency_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "decision_curve",
+      "name": "Decision curve",
+      "intents": [
+        "decision_evaluation"
+      ],
+      "question": "What is the net benefit of a decision rule over declared threshold preferences?",
+      "family": "decision_evaluation",
+      "required_fields": [
+        "observation_id",
+        "truth",
+        "probability"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Net benefit versus decision threshold.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Specify target population, threshold interpretation and benefit/cost definition. AUC alone cannot supply net benefit; keep unstable endpoint thresholds explicit.",
+      "aliases": [
+        "net_benefit_curve"
+      ],
+      "variants": [
+        "model",
+        "treat_all_reference",
+        "treat_none_reference"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "observation_id",
+            "truth",
+            "probability"
+          ],
+          "required_conditions": [
+            "probabilistic_predictions_defined",
+            "net_benefit_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "threshold",
+            "net_benefit"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "net_benefit_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "threshold",
+            "net_benefit"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "net_benefit_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "rank_trajectory",
+      "name": "Rank trajectory",
+      "intents": [
+        "rank_change"
+      ],
+      "question": "How does the order of the same entities change across ordered conditions?",
+      "family": "rank_change",
+      "required_fields": [
+        "item",
+        "condition",
+        "rank"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Connected ranks across a fixed ordered condition axis.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Declare ranking universe, ties, direction and missing entities at each condition; ranks hide absolute differences.",
+      "aliases": [
+        "bump_chart",
+        "rank_change",
+        "rank_slopegraph"
+      ],
+      "variants": [
+        "bump",
+        "slope"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "rank_order_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "spectrogram",
+      "name": "Time–frequency map",
+      "intents": [
+        "signal_structure"
+      ],
+      "question": "When does signal power appear in each frequency band?",
+      "family": "signal_structure",
+      "required_fields": [
+        "time",
+        "frequency",
+        "power"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Color encodes spectral power over time and frequency.",
+      "palette_family": [
+        "sequential",
+        "grayscale"
+      ],
+      "limits": "Declare sample rate, window, overlap, normalization and units. Do not invent time resolution from an overall spectrum; handle zeros before logarithms.",
+      "aliases": [
+        "time_frequency",
+        "STFT"
+      ],
+      "variants": [
+        "linear_power",
+        "log_power"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "paper_method_figures",
+          "source_path": "references/chart-recipes.md",
+          "usage": "original"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "signal_sampling_defined",
+        "spectral_estimator_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "autocorrelation",
+      "name": "Lag correlation",
+      "intents": [
+        "temporal_dependence"
+      ],
+      "question": "At which lags does a sampled process retain correlation?",
+      "family": "temporal_dependence",
+      "required_fields": [
+        "observation_id",
+        "time",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Correlation against explicit lag, often with stems.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Declare sampling, detrending, missing-data policy and normalization; confidence limits require a justified dependence model.",
+      "aliases": [
+        "ACF",
+        "PACF"
+      ],
+      "variants": [
+        "autocorrelation",
+        "partial_autocorrelation"
+      ],
+      "kind": "chart",
+      "source_refs": [
+        {
+          "source_id": "paper_method_figures",
+          "source_path": "references/chart-recipes.md",
+          "usage": "original"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "evidence_contracts": {
+        "raw": {
+          "required_fields": [
+            "observation_id",
+            "time",
+            "value"
+          ],
+          "required_conditions": [
+            "signal_sampling_defined",
+            "correlation_defined"
+          ]
+        },
+        "aggregate": {
+          "required_fields": [
+            "lag",
+            "correlation"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "correlation_defined",
+            "no_sample_reconstruction"
+          ]
+        },
+        "digitized": {
+          "required_fields": [
+            "lag",
+            "correlation"
+          ],
+          "required_conditions": [
+            "supplied_curve",
+            "correlation_defined",
+            "no_sample_reconstruction",
+            "digitization_disclosed"
+          ]
+        }
+      },
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "raincloud",
+      "name": "Raincloud layout",
+      "intents": [
+        "spread"
+      ],
+      "question": "How do raw observations, density and robust summaries agree?",
+      "family": "spread",
+      "required_fields": [
+        "method",
+        "observation_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw"
+      ],
+      "encoding": "Aligned density, summary and individual-observation layers.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Every component must use the same observations and normalization. Do not imply more evidence by repeating it in three encodings.",
+      "aliases": [
+        "half_violin_box_swarm"
+      ],
+      "variants": [
+        "half_violin_box_strip",
+        "half_violin_box_swarm"
+      ],
+      "kind": "composite_chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "empirical_sample_defined",
+        "density_estimator_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "ridgeline",
+      "name": "Ridgeline layout",
+      "intents": [
+        "distribution_comparison"
+      ],
+      "question": "How do many related distributions change across an ordered grouping?",
+      "family": "distribution_comparison",
+      "required_fields": [
+        "method",
+        "observation_id",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw"
+      ],
+      "encoding": "Offset density or histogram rows with a shared value axis.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Use consistent support and normalization; offsets and overlap can hide tails. Consider ECDF facets for exact tail comparison.",
+      "aliases": [
+        "joyplot",
+        "density_ridges"
+      ],
+      "variants": [
+        "kde_ridges",
+        "histogram_ridges"
+      ],
+      "kind": "composite_chart",
+      "source_refs": [
+        {
+          "source_id": "galaxy_publication_chart",
+          "source_path": "references/source-guides/pubfig-api-map.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "empirical_sample_defined",
+        "density_estimator_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "joint_plot",
+      "name": "Joint plot layout",
+      "intents": [
+        "dense_relationship"
+      ],
+      "question": "How does a bivariate relationship relate to each marginal distribution?",
+      "family": "dense_relationship",
+      "required_fields": [
+        "observation_id",
+        "x",
+        "y"
+      ],
+      "allowed_evidence": [
+        "raw"
+      ],
+      "encoding": "Central relationship panel plus aligned marginals.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Each marginal must use the same included population as the joint plot, with exclusions stated. Apply each child encoding contract.",
+      "aliases": [
+        "jointplot",
+        "JointGrid",
+        "marginal_plot"
+      ],
+      "variants": [
+        "scatter_hist",
+        "hexbin_hist",
+        "density_marginals"
+      ],
+      "kind": "layout",
+      "source_refs": [
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "bivariate_sample_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "pair_matrix",
+      "name": "Pairwise matrix layout",
+      "intents": [
+        "multivariate_relationship"
+      ],
+      "question": "Which variable pairs show relationships across the same records?",
+      "family": "multivariate_relationship",
+      "required_fields": [
+        "observation_id",
+        "variable",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw"
+      ],
+      "encoding": "Repeated pairwise panels with compatible marginal diagonals.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "State pairwise missingness and sample sizes; many pairwise views are exploratory, not multiple-testing control.",
+      "aliases": [
+        "pairplot",
+        "PairGrid",
+        "scatterplot_matrix"
+      ],
+      "variants": [
+        "full",
+        "corner",
+        "mixed_diagonal"
+      ],
+      "kind": "layout",
+      "source_refs": [
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/plotting_functions.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "multivariate_sample_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "bar_line_combo",
+      "name": "Bar and line composition",
+      "intents": [
+        "combined_metrics"
+      ],
+      "question": "Does a shared ordered axis make two related metrics easier to read?",
+      "family": "combined_metrics",
+      "required_fields": [
+        "category",
+        "bar_value",
+        "line_value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Related bar and line layers or aligned panels.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Prefer aligned panels for unlike units. If a dual axis is justified, label both scales and avoid arbitrary scale alignment that fabricates association.",
+      "aliases": [
+        "bar_line",
+        "combo"
+      ],
+      "variants": [
+        "common_scale",
+        "aligned_panels",
+        "explicit_dual_axis"
+      ],
+      "kind": "layout",
+      "source_refs": [
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [
+        "ordered_coordinate"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "estimation_plot",
+      "name": "Paired estimation layout",
+      "intents": [
+        "paired_change"
+      ],
+      "question": "What observed paired differences support the estimated effect?",
+      "family": "paired_change",
+      "required_fields": [
+        "observation_id",
+        "before",
+        "after"
+      ],
+      "allowed_evidence": [
+        "raw"
+      ],
+      "encoding": "Paired observations beside effect estimate and justified uncertainty.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Resample actual matched units under a stated design. Never invent paired observations or a bootstrap distribution from separate means.",
+      "aliases": [
+        "Gardner_Altman",
+        "paired_difference_estimation"
+      ],
+      "variants": [
+        "paired_values_and_difference",
+        "bootstrap_effect_distribution"
+      ],
+      "kind": "composite_chart",
+      "source_refs": [
+        {
+          "source_id": "hybnrwk_data_figure",
+          "source_path": "references/advanced-chart-atlas.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "paired",
+        "empirical_sample_defined",
+        "uncertainty_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "metric_tile",
+      "name": "Metric indicator",
+      "intents": [
+        "single_metric"
+      ],
+      "question": "What is one precisely defined current value and its reference change?",
+      "family": "single_metric",
+      "required_fields": [
+        "metric",
+        "value"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate",
+        "digitized"
+      ],
+      "encoding": "Exact value and explicitly defined comparison.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Include units, denominator, interval and direction; a large numeral does not communicate uncertainty or distribution.",
+      "aliases": [
+        "indicator",
+        "KPI",
+        "number_delta"
+      ],
+      "variants": [
+        "value_only",
+        "absolute_delta",
+        "relative_delta"
+      ],
+      "kind": "indicator",
+      "source_refs": [
+        {
+          "source_id": "atlassian_visualization",
+          "source_path": "references/chart-patterns.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "recipe_status": "upstream_recipe",
+      "required_conditions": [],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "synthetic_example_reviewed",
+      "variant_requirements": {
+        "absolute_delta": {
+          "required_fields": [
+            "reference"
+          ],
+          "required_conditions": [
+            "reference_defined"
+          ]
+        },
+        "relative_delta": {
+          "required_fields": [
+            "reference"
+          ],
+          "required_conditions": [
+            "reference_defined",
+            "ratio_policy_defined"
+          ]
+        }
+      },
+      "production_renderer_validated": false,
+      "local_example_script": "scripts/render_extended_catalog.py"
+    },
+    {
+      "id": "molecular_structure",
+      "name": "Molecular structure scene",
+      "intents": [
+        "molecular_geometry"
+      ],
+      "question": "Which spatial structural features are supported by an identified atomic model?",
+      "family": "molecular_geometry",
+      "required_fields": [
+        "structure_id",
+        "model_id",
+        "chain_id",
+        "residue_id",
+        "atom_id",
+        "x",
+        "y",
+        "z"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate"
+      ],
+      "encoding": "Atoms, bonds or derived surfaces with identified structural selections.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Coordinate model, chain mapping, alternate states, assembly and uncertainty must be explicit. Rendering proximity does not establish interaction or biological mechanism.",
+      "aliases": [
+        "protein_structure",
+        "molecular_surface",
+        "interface_view"
+      ],
+      "variants": [
+        "cartoon",
+        "atoms",
+        "surface",
+        "interface_contacts"
+      ],
+      "kind": "scene",
+      "source_refs": [
+        {
+          "source_id": "databricks_scientific_figures",
+          "source_path": "references/protein-structure-3d.md",
+          "usage": "reference_only"
+        },
+        {
+          "source_id": "databricks_scientific_figures",
+          "source_path": "references/protein-interface.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "atomic_structure_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "contract_only",
+      "production_renderer_validated": false,
+      "local_example_script": null
+    },
+    {
+      "id": "participant_flow",
+      "name": "Participant accounting diagram",
+      "intents": [
+        "study_accounting"
+      ],
+      "question": "How do enrollment, allocation and exclusions account for the analyzed population?",
+      "family": "study_accounting",
+      "required_fields": [
+        "node_id",
+        "count",
+        "source",
+        "target"
+      ],
+      "allowed_evidence": [
+        "raw",
+        "aggregate"
+      ],
+      "encoding": "Labeled population nodes linked by documented accounting transitions.",
+      "palette_family": [
+        "categorical",
+        "hero",
+        "grayscale"
+      ],
+      "limits": "Use supplied protocol and counts; every exclusion requires a reason and denominator. Do not infer randomization, consent or eligibility from layout.",
+      "aliases": [
+        "CONSORT_flow",
+        "study_flow"
+      ],
+      "variants": [
+        "enrollment_allocation_followup_analysis"
+      ],
+      "kind": "diagram",
+      "source_refs": [
+        {
+          "source_id": "databricks_scientific_figures",
+          "source_path": "references/biopharma-domains.md",
+          "usage": "reference_only"
+        }
+      ],
+      "recipe_status": "original_recipe",
+      "required_conditions": [
+        "participant_accounting_defined"
+      ],
+      "recipe_scope": "Selection and data contract; upstream references may be API maps or fragments, not a locally validated executable template.",
+      "local_renderer_status": "contract_only",
+      "production_renderer_validated": false,
+      "local_example_script": null
+    }
+  ],
+  "primitive_mappings": [
+    {
+      "primitive": "filled_polygon",
+      "upstream_names": [
+        "Polygon"
+      ],
+      "kind": "primitive",
+      "maps_to": [
+        "area",
+        "contour",
+        "network"
+      ],
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "limits": "Ordered supplied vertices define geometric regions only; an arbitrary filled polygon is not a new statistical chart or a fitted confidence region."
+    },
+    {
+      "primitive": "interval_band",
+      "upstream_names": [
+        "fill_between",
+        "Band",
+        "Range"
+      ],
+      "kind": "primitive",
+      "maps_to": [
+        "line_budget",
+        "dot_interval"
+      ],
+      "source_refs": [
+        {
+          "source_id": "kdense_matplotlib",
+          "source_path": "references/plot_types.md",
+          "usage": "recipe_or_api_reference"
+        },
+        {
+          "source_id": "kdense_seaborn",
+          "source_path": "references/objects_interface.md",
+          "usage": "recipe_or_api_reference"
+        }
+      ],
+      "limits": "Bounds must have a defined estimand; decorative fill must not be labeled uncertainty."
+    }
+  ],
+  "local_renderer_status_definitions": {
+    "synthetic_example_reviewed": "Deterministic illustrative example rendered and visually checked; not a general production-data renderer or scientific validity claim.",
+    "contract_only": "No local example renderer; requires domain implementation and review."
+  }
+}

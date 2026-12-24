@@ -1,4 +1,4 @@
-"""figkit v8 — Clean modular toolkit for publication-grade scientific charts."""
+"""figkit v9.2 — Full 72-chart x 16-layout publication toolkit (32 first-class primitives + EditorialCanvas)."""
 from .audit import (
     aggregate_ratio,
     audit_manifest,
@@ -17,6 +17,18 @@ from .captions import (
     load_caption,
     verify_captions,
     write_caption,
+)
+from .catalog import (
+    CATALOG_TO_PRIMITIVE,
+    chart_index,
+    get_chart,
+    get_layout,
+    layout_index,
+    list_charts,
+    list_layouts,
+    load_chart_library,
+    load_layout_library,
+    recommend_catalog_charts,
 )
 from .collision import check_boxes, outline_pairs, resolve_labels, spread_row
 from .colorcard import (
@@ -59,6 +71,21 @@ from .geometry import (
     template_width,
 )
 from .hazards import scan_visual_hazards
+from .kernels import (
+    binary_curves,
+    calibration_bins,
+    empirical_curve,
+    empirical_quantiles,
+    finite_vector,
+    gaussian_kde_1d,
+    kaplan_meier,
+    paired_differences,
+    performance_profile,
+    roofline_bound,
+    swarm_offsets_pt,
+    ternary_coordinates,
+    waterfall_positions,
+)
 from .layout import fit_layout, inspect_print
 from .palette import (
     COLOR_ROLES,
@@ -73,24 +100,46 @@ from .palette import (
 )
 from .primitives import (
     RenderResult,
+    compose_panels,
+    draw_annotated_heatmap,
+    draw_bipartite_chord,
+    draw_bubble_matrix,
     draw_budget_frontier,
     draw_bump_ribbon,
+    draw_composition_ring,
+    draw_curve_grid,
+    draw_diagnostic_curves,
     draw_distribution_stack,
     draw_dual_track,
     draw_editorial_slope,
     draw_exchange_flow,
+    draw_forest_ci,
+    draw_joint_contour,
     draw_marimekko,
     draw_metric_matrix,
     draw_nested_zoom,
+    draw_paired_estimation,
+    draw_parallel_profile,
+    draw_radar_profile,
     draw_radial_intervals,
     draw_rank_arcs,
+    draw_ridgeline,
     draw_shift_span,
+    draw_small_multiples,
+    draw_system_profile,
+    draw_tornado_delta,
+    draw_treemap,
+    draw_upset,
+    draw_violin_box,
+    draw_volcano,
+    draw_waterfall,
     editorial_canvas,
     fmt_signed,
 )
 from .registry import (
     PRIMITIVE_REGISTRY,
     RELATIONS,
+    audit_corpus_diversity,
     check_choices,
     query_compositions,
     record_choice,
@@ -129,7 +178,7 @@ from .style import (
 )
 
 __all__ = [
-    "GLASS", "NEUTRALS", "PRIMARY_THEMES", "PRIMARY_SURFACES", "SURFACES", "THEME_SURFACES",
+    "GLASS", "NEUTRALS", "PRIMARY_SURFACES", "PRIMARY_THEMES", "SURFACES", "THEME_SURFACES",
     "SurfaceSpec", "auto_surface_for_hero", "list_surfaces", "get_surface", "resolve_surface",
     "darken", "glass",
     "PaperStyle", "THEMES", "INK", "MUTED", "PAPER", "GRID", "LINES",
@@ -152,12 +201,24 @@ __all__ = [
     "selection_audit", "aggregate_ratio", "audit_records", "observed_pareto_front",
     "audit_manifest", "find_label_position", "capture_matplotlib", "audit_matplotlib",
     "export_figure", "verify_rendered_figure", "measure_print_text",
-    "RenderResult", "editorial_canvas", "fmt_signed",
+    # Catalog & scientific kernels
+    "CATALOG_TO_PRIMITIVE", "load_chart_library", "load_layout_library", "chart_index", "layout_index",
+    "get_chart", "get_layout", "list_charts", "list_layouts", "recommend_catalog_charts",
+    "finite_vector", "empirical_curve", "empirical_quantiles", "binary_curves", "calibration_bins",
+    "paired_differences", "performance_profile", "kaplan_meier", "waterfall_positions",
+    "ternary_coordinates", "roofline_bound", "gaussian_kde_1d", "swarm_offsets_pt",
+    # Canvas & all 25 primitives
+    "RenderResult", "compose_panels", "editorial_canvas", "fmt_signed",
     "draw_budget_frontier", "draw_dual_track", "draw_nested_zoom", "draw_marimekko",
     "draw_metric_matrix", "draw_bump_ribbon", "draw_rank_arcs",
     "draw_editorial_slope", "draw_shift_span", "draw_exchange_flow",
     "draw_radial_intervals", "draw_distribution_stack",
+    "draw_curve_grid", "draw_annotated_heatmap", "draw_diagnostic_curves", "draw_small_multiples",
+    "draw_forest_ci", "draw_waterfall", "draw_tornado_delta", "draw_composition_ring",
+    "draw_radar_profile", "draw_paired_estimation", "draw_ridgeline", "draw_bipartite_chord", "draw_system_profile",
+    "draw_violin_box", "draw_joint_contour", "draw_upset", "draw_parallel_profile",
+    "draw_bubble_matrix", "draw_volcano", "draw_treemap",
     "RELATIONS", "PRIMITIVE_REGISTRY", "query_compositions", "record_choice", "save_choice",
-    "check_choices", "validate_inspected_sheets",
+    "check_choices", "audit_corpus_diversity", "validate_inspected_sheets",
     "inspect_svg", "verify_portfolio", "write_stage_proof", "init_review", "verify_review",
 ]

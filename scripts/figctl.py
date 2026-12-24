@@ -25,6 +25,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from figkit.captions import FigureCaption, compile_captions, verify_captions, write_caption
+from figkit.catalog import get_chart, get_layout, list_charts, list_layouts
 from figkit.colorcard import (
     color_card_template,
     export_color_card_json,
@@ -88,13 +89,26 @@ def main(argv=None) -> int:
     p_pick.add_argument("--has-ci", action="store_true")
     p_pick.add_argument("--has-paired-flow", action="store_true")
     p_pick.add_argument("--has-denominators", action="store_true")
-    p_pick.add_argument("--select", help="Primitive ID or 'custom'")
+    p_pick.add_argument("--select", help="Primitive ID (25 built-in), any 72-chart catalog ID, or 'custom'")
+    p_pick.add_argument("--layout", help="Optional multi-panel layout ID from the 16-layout library")
     p_pick.add_argument("--inspected-sheets", nargs="+", help="High-res PNG sheet(s) opened under references/sheets/")
     p_pick.add_argument("--reason", help="Why this geometry matches the scientific finding")
     p_pick.add_argument("--rejected-notes", default="")
     p_pick.add_argument("--out", type=Path)
     p_pick.add_argument("--check", type=Path, help="Verify composition_choices.json")
     p_pick.add_argument("--figures", nargs="*", type=Path, default=[])
+
+    # 2b. catalog (browse full 72-chart & 16-layout template libraries)
+    p_cat = sub.add_parser("catalog", aliases=["templates"],
+                           help="Browse the full 72-chart recipe library and 16 multi-panel layouts")
+    p_cat.add_argument("--list-charts", action="store_true", help="List all 72 chart recipes (filterable by --family/--query)")
+    p_cat.add_argument("--list-layouts", action="store_true", help="List all 16 multi-panel composition layouts")
+    p_cat.add_argument("--family", help="Filter charts by family (e.g. comparison, distribution, evaluation, systems)")
+    p_cat.add_argument("--query", help="Keyword search across chart or layout names, intents, and questions")
+    p_cat.add_argument("--direct-only", action="store_true", help="Only show charts with a direct first-class figkit.draw_* primitive")
+    p_cat.add_argument("--chart", help="Show full contract & renderer entry point for one catalog chart ID")
+    p_cat.add_argument("--layout", help="Show full specification for one multi-panel layout ID")
+    p_cat.add_argument("--out", type=Path)
 
     # 3. palette
     p_pal = sub.add_parser("palette", help="Query, lock, verify paper palettes (built-in or custom color card), or check WCAG contrast")
@@ -255,12 +269,32 @@ def main(argv=None) -> int:
             )
             if args.select:
                 rec = record_choice(q, args.select, args.inspected_sheets or [], args.reason or "",
-                                    rejected_notes=args.rejected_notes)
+                                    rejected_notes=args.rejected_notes, layout=args.layout)
                 if args.out:
                     save_choice(rec, args.out)
                 _out_json(rec)
             else:
                 _out_json(q, args.out)
+            return 0
+
+        if args.cmd in ("catalog", "templates"):
+            if args.chart:
+                _out_json(get_chart(args.chart), args.out)
+                return 0
+            if args.layout:
+                _out_json(get_layout(args.layout), args.out)
+                return 0
+            if args.list_layouts and not args.list_charts:
+                lays = list_layouts(query=args.query)
+                _out_json({"ok": True, "n_layouts": len(lays), "layouts": lays}, args.out)
+                return 0
+            charts = list_charts(family=args.family, query=args.query, direct_only=args.direct_only)
+            payload = {"ok": True, "n_charts": len(charts), "charts": charts}
+            if args.list_layouts:
+                lays = list_layouts(query=args.query)
+                payload["n_layouts"] = len(lays)
+                payload["layouts"] = lays
+            _out_json(payload, args.out)
             return 0
 
         if args.cmd == "palette":
