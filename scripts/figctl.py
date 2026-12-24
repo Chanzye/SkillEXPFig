@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""figctl — Unified CLI facade for the paper-method-figures v8 workflow.
+"""figctl — Unified CLI facade for the paper-method-figures v9.3 workflow.
 
 Subcommands:
   slot       Measure/resolve print slot width and canonical 1:1 / 2:1 canvas dimensions
   pick       Query data-driven primitives, validate inspected high-res PNG sheets, and lock choices
+  catalog    Browse the full 72-chart recipe library and 16 multi-panel composition layouts
   palette    Query, lock, verify per-paper zero-green palettes (built-in or custom color cards)
   colorcard  Inspect, validate, export JSON templates, or render visual color-card sheets (alias: swatch)
   surface    List or render visual publication substrate presets (plot-tinted / paper / white; alias: surfaces)
   caption    Write, compile (LaTeX + bilingual MD), or verify figure titles and captions (alias: captions)
   verify     One-shot verification gate (choices + palette + captions + 17 checks incl. 1:1/2:1 + data + Type-3)
+  deliver    One-shot camera-ready portfolio finisher (captions + verify + font/SVG/diversity gate + contact sheet + zip)
+  corpus     Multi-paper batch diversity audit + 16:9 widescreen quick-preview PDF + unified editable zip
+  prompt     Emit standardized v9.3 agent execution prompt (full portfolio or surgical single-figure edit)
   proof      Generate draft -> refined -> final grayscale geometry stage comparison sheet
   review     Initialize or verify SHA-256 artifact-bound visual review records
   sheets     Regenerate the high-resolution primitive showcase sheets and built-in color card sheet
@@ -39,6 +43,7 @@ from figkit.colorcard import (
     render_extended_color_cards,
     render_surface_sheet,
 )
+from figkit.deliver import deliver_corpus, deliver_portfolio, render_agent_prompt
 from figkit.geometry import ALLOWED_ASPECTS, SPANS, canvas, print_slot, proof_pages
 from figkit.palette import COLOR_ROLES, choose_palette, pair_contrast, query_paper, verify_palette
 from figkit.registry import RELATIONS, check_choices, query_compositions, record_choice, save_choice
@@ -230,8 +235,47 @@ def main(argv=None) -> int:
     r_ver.add_argument("--artifacts", nargs="+")
 
     # 7. sheets
-    p_sh = sub.add_parser("sheets", help="Regenerate the 5 high-resolution v4 primitive reference PNG sheets")
+    p_sh = sub.add_parser("sheets", help="Regenerate all high-resolution primitive & color-card reference PNG sheets")
     p_sh.add_argument("--out-dir", type=Path)
+
+    # 8. deliver (one-shot camera-ready finisher & host gate)
+    p_del = sub.add_parser("deliver", help="One-shot finisher: captions + verify + font/SVG/diversity gate + contact_sheet.png + zip")
+    p_del.add_argument("--paper-dir", type=Path, required=True, help="Paper output directory containing figures/, captions/, checks/")
+    p_del.add_argument("--paper-id", help="Optional paper ID (defaults to directory name)")
+    p_del.add_argument("--paper-title", default="", help="Optional full manuscript title for contact sheet & figure_plan.json")
+    p_del.add_argument("--width-mm", type=float, default=160.0, help="Target print width in mm (default 160 mm)")
+    p_del.add_argument("--visual-only", dest="require_data", action="store_false", default=True)
+    p_del.add_argument("--no-captions", dest="require_captions", action="store_false", default=True)
+    p_del.add_argument("--allow-duplicate-archetypes", dest="require_unique", action="store_false", default=True)
+    p_del.add_argument("--allow-modern-fonts", dest="strict_academic", action="store_false", default=True)
+    p_del.add_argument("--allow-green", action="store_true")
+    p_del.add_argument("--zip-out", type=Path, help="Optional path to package verified editable bundle .zip")
+    p_del.add_argument("--out", type=Path, help="Optional JSON report path")
+
+    # 9. corpus (multi-paper diversity audit + 16:9 quick-preview PDF + unified zip)
+    p_cor = sub.add_parser("corpus", help="Multi-paper diversity audit + optional 16:9 quick-preview PDF & unified editable zip")
+    p_cor.add_argument("--paper-dirs", nargs="+", type=Path, required=True, help="List of paper output directories")
+    p_cor.add_argument("--max-share", type=float, default=0.35, help="Max paper share for any single non-custom archetype (default 0.35)")
+    p_cor.add_argument("--quick-preview-pdf", type=Path, help="Optional output path for 16:9 widescreen figure-only preview PDF")
+    p_cor.add_argument("--zip-out", type=Path, help="Optional output path for unified editable SVG/PDF + captions zip")
+    p_cor.add_argument("--out", type=Path, help="Optional JSON report path")
+
+    # 10. prompt (standardized v9.3 agent execution prompt generator)
+    p_prm = sub.add_parser("prompt", help="Emit standardized v9.3 agent execution prompt (full portfolio or surgical edit)")
+    p_prm.add_argument("--mode", choices=("portfolio", "surgical"), default="portfolio")
+    p_prm.add_argument("--paper-id", required=True)
+    p_prm.add_argument("--paper-title", default="")
+    p_prm.add_argument("--src-dir", default="<paper_tex_dir>")
+    p_prm.add_argument("--exp-dir", default="<experiments_dir_or_none>")
+    p_prm.add_argument("--out-dir", default="<output_dir>")
+    p_prm.add_argument("--card", default="auto", help="Color card ID or 'auto' for autonomous selection")
+    p_prm.add_argument("--width-mm", type=float, default=160.0)
+    p_prm.add_argument("--n-figures", type=int, default=None, help="Optional fixed figure count; omit (default) so the agent decides autonomously from paper evidence")
+    p_prm.add_argument("--old-stem", default="")
+    p_prm.add_argument("--new-stem", default="")
+    p_prm.add_argument("--target-arch", default="")
+    p_prm.add_argument("--goal", default="")
+    p_prm.add_argument("--out", type=Path, help="Optional file path to write the prompt")
 
     args = ap.parse_args(argv)
     try:
@@ -477,6 +521,56 @@ def main(argv=None) -> int:
         if args.cmd == "sheets":
             written = render_primitive_sheets(args.out_dir)
             _out_json({"ok": True, "sheets": written})
+            return 0
+
+        if args.cmd == "deliver":
+            rep = deliver_portfolio(
+                args.paper_dir,
+                paper_id=args.paper_id,
+                paper_title=args.paper_title,
+                width_mm=args.width_mm,
+                require_data=args.require_data,
+                require_captions=args.require_captions,
+                require_unique_archetypes=args.require_unique,
+                strict_academic_fonts=args.strict_academic,
+                allow_green=args.allow_green,
+                zip_out=args.zip_out,
+            )
+            _out_json(rep, args.out)
+            return 0 if rep["ok"] else 1
+
+        if args.cmd == "corpus":
+            rep = deliver_corpus(
+                args.paper_dirs,
+                max_paper_share=args.max_share,
+                quick_preview_pdf=args.quick_preview_pdf,
+                zip_out=args.zip_out,
+            )
+            _out_json(rep, args.out)
+            return 0 if rep["ok"] else 1
+
+        if args.cmd == "prompt":
+            text = render_agent_prompt(
+                mode=args.mode,
+                paper_id=args.paper_id,
+                paper_title=args.paper_title,
+                src_dir=args.src_dir,
+                exp_dir=args.exp_dir,
+                out_dir=args.out_dir,
+                card=args.card,
+                width_mm=args.width_mm,
+                n_figures=args.n_figures,
+                old_stem=args.old_stem,
+                new_stem=args.new_stem,
+                target_arch=args.target_arch,
+                goal=args.goal,
+            )
+            if args.out is not None:
+                args.out.parent.mkdir(parents=True, exist_ok=True)
+                args.out.write_text(text, encoding="utf-8")
+                _out_json({"ok": True, "mode": args.mode, "prompt_file": str(args.out)})
+            else:
+                print(text, end="")
             return 0
 
     except Exception as exc:

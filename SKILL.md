@@ -3,7 +3,7 @@ name: paper-method-figures
 description: Design original, editorial-grade scientific plots from experimental data and editable research diagrams from mechanisms. Use for data-driven bespoke composition, frameless publication styling, visual review, redesign, or reproducible vector export.
 ---
 
-# Scientific Charts & Paper Figures (v9.2 Full 72-Chart × 16-Layout · 32-Primitive Publication Pipeline)
+# Scientific Charts & Paper Figures (v9.3 Full 72-Chart × 16-Layout · 32-Primitive · One-Shot Delivery Pipeline)
 
 **Build authentic, airy top-conference (*Nature / DeepMind / NeurIPS / ICLR / CVPR / KDD / OSDI / ACL*) research figures — never PPT slides, corporate KPI infographics, default Matplotlib boxes, or repetitive cookie-cutter portfolios.** First expose the paper's true scientific geometry from the full **32 first-class data primitives + 72-chart recipe catalog + 16 multi-panel composition layouts + `compose_panels` EditorialCanvas** with **35–45% clean breathing whitespace** on strict **`1:1` or `2:1` aspect ratios**; then refine with unified publication typography (`STIXGeneral` serif + STIX mathtext), fine scientific axes, borderless silky glass fills, autonomous tonal-luxe 10–12 color cards + opposite-hue luminous aurora substrates, and hard print-size + 17-check anti-crowding verification.
 
@@ -43,11 +43,11 @@ description: Design original, editorial-grade scientific plots from experimental
 
 ## Five-Stage Pipeline for Experimental Figures
 
-Before coding any chart, read [composition-workflow.md](references/composition-workflow.md) and [editorial-style.md](references/editorial-style.md) (consult [contracts.md](references/contracts.md) for specialized domain statistics). Run every paper through these five stages using **one CLI (`scripts/figctl.py`)** and **one package (`scripts/figkit`)**:
+Before coding any chart, read [agent-protocol.md](references/agent-protocol.md), [composition-workflow.md](references/composition-workflow.md), and [editorial-style.md](references/editorial-style.md) (consult [contracts.md](references/contracts.md) for specialized domain statistics). **Zero-prompt-boilerplate default:** even when the user only gives a paper folder (and optional `experiments/` folder), automatically execute this full 5-stage loop — including mining raw per-item logs, enforcing `N/N` unique non-boilerplate archetypes, running the one-shot `figctl.py deliver` gate, visually inspecting all 600 DPI PNGs and `contact_sheet.png`, and self-repairing until zero hazards remain. Run every paper through these five stages using **one CLI (`scripts/figctl.py`)** and **one package (`scripts/figkit`)**:
 
 ### Stage 1 — Resolve Real Print Slot, Inventory Evidence & Audit Scope
 1. **True slot width & canonical aspect (`1:1` or `2:1`):** Measure exact print insertion width via `figctl.py slot --width <dim> --aspect <1:1|2:1>` (or `--log <tex.log>`).
-2. **Inventory ALL quantitative evidence (main text + appendix tables):** Catalog every distinct scientific claim type present in the paper — scaling/layer/hyperparameter curves, 2D grids/matrices, paired CIs, step-by-step ablations/waterfalls, error/variance/cost shares, ROC/PR/calibration/ECDF diagnostics, conserved 2×2 or bipartite flows, distributions, systems timelines/rooflines, and cost-accuracy frontiers. Design a cohesive **5–6 figure portfolio** where every figure uses the **most direct visual grammar for its own data structure** (never force every paper into the same 4 primitives!).
+2. **Inventory ALL quantitative evidence (main text + appendix tables + raw `experiments/` logs):** Catalog every distinct scientific claim type present in the paper — scaling/layer/hyperparameter curves, 2D grids/matrices, paired CIs, step-by-step ablations/waterfalls, error/variance/cost shares, ROC/PR/calibration/ECDF diagnostics, conserved 2×2 or bipartite flows, distributions, systems timelines/rooflines, and cost-accuracy frontiers. **Autonomously decide the exact number of experimental figures `N` warranted by the paper's real evidence** (never pad filler figures to hit an arbitrary quota, and never cram unrelated claims into one overcrowded chart), making sure every figure uses the **most direct visual grammar for its own data structure** (never force every paper into the same 4 primitives!).
 3. **Full-table selection audit & source of record:** Run `figkit.selection_audit(...)` against the complete comparable table before filtering baselines; reconcile extracted CSVs directly against manuscript sources.
 
 ### Stage 2 — Browse the Full 72-Chart × 16-Layout Catalog & Inspect High-Res Sheets
@@ -92,10 +92,15 @@ Import from `scripts/figkit` (`sys.path.insert(0, "<skill>/scripts")`):
    ```
    Automatically enforces Type-42 PDF (`0` Type-3 fonts), live-text SVG (`svg.fonttype=none`), 600 DPI PNG, `.distribution.json`, captions, and all **17 `scan_visual_hazards` checks**.
 
-### Stage 5 — One-Shot Verification Gate, Stage Proof & Visual Review
+### Stage 5 — One-Shot Delivery Gate (`figctl.py deliver`), Corpus Closure & Visual Self-Repair
 ```bash
-python3 scripts/figctl.py caption compile --captions-dir captions --paper-title "<Paper>"
-python3 scripts/figctl.py verify figures/*.svg --require-data --captions-dir captions --choices checks/composition_choices.json --palette checks/palette.json --paper-id <P> --out-dir checks
-python3 scripts/figctl.py proof draft/*.svg --refined-dir refined --final-dir figures --choices checks/composition_choices.json --out checks/stages.html
+# Single paper: compiles captions + latex_figures_block.tex, runs verify + pdffonts/SVG/diversity gate, builds uniform contact_sheet.png + figure_plan.json + optional zip
+python3 scripts/figctl.py deliver --paper-dir <out_dir> --paper-id <P> --paper-title "<Paper>" --width-mm 160 [--zip-out <bundle.zip>]
+
+# Multi-paper batch: cross-paper diversity audit (<=35% share cap) + 16:9 widescreen figure-only quick-preview PDF + unified editable zip
+python3 scripts/figctl.py corpus --paper-dirs <dir1> <dir2> ... --quick-preview-pdf <preview.pdf> --zip-out <all_editable.zip>
+
+# Need a ready-to-paste prompt for spawning a subagent (full portfolio or single-figure surgical edit)?
+python3 scripts/figctl.py prompt --paper-id <P> --src-dir <tex> --exp-dir <exp> --out-dir <out>
 ```
-Visually inspect every 600 DPI PNG (color + grayscale) and bind SHA-256 visual reviews via `figctl.py review init` → `figctl.py review verify`.
+After `figctl.py deliver` exits `0`, visually inspect **every 600 DPI PNG and `contact_sheet.png`** (color + grayscale); if any visual defect remains, fix inside `scripts/build_figures.py` and re-run `figctl.py deliver` until clean, then optionally bind SHA-256 visual reviews via `figctl.py review init` → `figctl.py review verify`.

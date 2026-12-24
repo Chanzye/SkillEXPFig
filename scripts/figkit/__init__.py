@@ -1,4 +1,4 @@
-"""figkit v9.2 — Full 72-chart x 16-layout publication toolkit (32 first-class primitives + EditorialCanvas)."""
+"""figkit v9.3 — Full 72-chart x 16-layout publication toolkit (32 primitives + EditorialCanvas + One-Shot Delivery)."""
 from .audit import (
     aggregate_ratio,
     audit_manifest,
@@ -47,6 +47,15 @@ from .colorcard import (
     render_color_card,
     render_extended_color_cards,
     render_surface_sheet,
+)
+from .deliver import (
+    build_contact_sheet,
+    build_latex_figures_block,
+    build_quick_preview_pdf,
+    deliver_corpus,
+    deliver_portfolio,
+    render_agent_prompt,
+    write_figure_plan,
 )
 from .evidence import Evidence, frontier_rows, matrix_rows, verify_data
 from .export import export_figure, measure_print_text, verify_rendered_figure
@@ -221,4 +230,6 @@ __all__ = [
     "RELATIONS", "PRIMITIVE_REGISTRY", "query_compositions", "record_choice", "save_choice",
     "check_choices", "audit_corpus_diversity", "validate_inspected_sheets",
     "inspect_svg", "verify_portfolio", "write_stage_proof", "init_review", "verify_review",
+    "build_latex_figures_block", "build_contact_sheet", "write_figure_plan",
+    "deliver_portfolio", "build_quick_preview_pdf", "deliver_corpus", "render_agent_prompt",
 ]

@@ -1,10 +1,10 @@
 # SkillEXPFig
 
-**科研实验绘图 · Scientific figures from experimental data (v9.2 · 32 Primitives × 72 Charts × 16 Layouts)**
+**科研实验绘图 · Scientific figures from experimental data (v9.3 · 32 Primitives × 72 Charts × 16 Layouts · One-Shot Delivery)**
 
 用 `$paper-method-figures` 从实验数据（含原始逐样本/逐种子日志与论文结果表）绘制顶会级论文实验图。**v9.2** 全面打通 **32 个一等数据原语 + `72` 种科研图型模板库（`assets/chart_library.json`）+ `16` 种多面板组合布局（`assets/layout_library.json`）+ `compose_panels` 自由拼装画布 + `13` 个精确统计核（`figkit.kernels`）**，覆盖小提琴/分裂小提琴/箱线蜂群/Boxen、二维 KDE 联合等高线、UpSet 交集矩阵、火山图、气泡矩阵、平行坐标、树图、山脊图、双层配对估计图、守恒双边弦图、无竖帽 `halfeye` / `slab` 置信区间、多面板曲线网格、WCAG 高对比热力图、诊断曲线（PR/ROC/校准/ECDF）、瀑布/龙卷风/占比环与系统 Roofline/Pipeline/Flamegraph，并内置 **跨论文防趋同审计（`audit_corpus_diversity`）**。默认统一锁定 **`academic` 学术衬线（`STIXGeneral` + 同源 `stix` 数学公式 + `0.72/0.48 pt` 细矢量线框）**，按实际栏宽与严格 **1:1 / 2:1** 画幅比例排版，内置 **12 套高定同色阶 10–12 色大色卡 + 6 套经典零绿三色组 + 自定义色卡接口**（`figctl.py colorcard` / `PaperStyle.from_color_card`）与 **6 套反色相清透极光渐变衬底**（`figctl.py surface`），强制配套产出规范的**标题与中英双语/LaTeX 图注**（`figctl.py caption`），检查 17 项文字与标记碰撞，并把绘图结果逐项对回源数据。支持 Type-42 PDF、可编辑 SVG 和 600 DPI PNG。
 
-[使用指南](SKILL.md) · [构图与72图型工作流](references/composition-workflow.md) · [数据核验](references/contracts.md#data-verification) · [标题与图注](references/contracts.md#titles-and-captions) · [防冲突](references/editorial-style.md#collision-checks) · [English](#english)
+[使用指南](SKILL.md) · [Agent 作业协议](references/agent-protocol.md) · [构图与72图型工作流](references/composition-workflow.md) · [数据核验](references/contracts.md#data-verification) · [标题与图注](references/contracts.md#titles-and-captions) · [防冲突](references/editorial-style.md#collision-checks) · [English](#english)
 
 ## 示例
 
@@ -51,6 +51,15 @@ python scripts/figctl.py catalog --chart violin_box
 
 # 按科学关系检索候选原语（共 16 种关系，自动避免单图型垄断）
 python scripts/figctl.py pick --list-relations
+
+# 单篇一键收尾验收（图注编译 + latex_figures_block.tex + 17项/字体/活字SVG/去重门禁 + 等比例 contact_sheet.png + zip）
+python scripts/figctl.py deliver --paper-dir ./fig_out --paper-id my_paper --width-mm 160 --zip-out ./my_paper_editable.zip
+
+# 多篇批跑收口（跨论文防趋同审计 + 16:9 宽屏纯图速览 PDF + 全集可编辑压缩包）
+python scripts/figctl.py corpus --paper-dirs ./paper1 ./paper2 ... --quick-preview-pdf ./quick_preview.pdf --zip-out ./all_editable.zip
+
+# 需要开子代理时，直接生成标准全篇或单图精修提示词
+python scripts/figctl.py prompt --paper-id my_paper --src-dir ./tex --exp-dir ./experiments --out-dir ./fig_out
 ```
 
 - **彻底告别“千篇一律”与“TIE 战机”误差棒**：`draw_forest_ci` 在 v9.2 中默认移除两端竖向翼帽，改为无竖帽双层玻璃胶囊（`variant="slab"`）、半眼核密度钟罩（`variant="halfeye"`）与零锚玻璃条（`variant="lollipop"`）；并在路由层将 `paired_estimation`、`tornado_delta`、`volcano`、`shift_span`、`ridgeline`、`editorial_slope` 置于 `interval_contrast` 前排，同时通过 `figkit.audit_corpus_diversity(...)` 监控跨论文图型集中度。

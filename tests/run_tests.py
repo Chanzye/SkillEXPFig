@@ -1333,6 +1333,105 @@ class FullCatalogAndV9PrimitivesTests(unittest.TestCase):
             self.assertFalse(aud["ok"])
             self.assertEqual(aud["overused"][0]["archetype"], "forest_ci")
 
+    def test_v93_deliver_corpus_and_prompt_cli(self):
+        from figkit import (
+            FigureCaption,
+            PaperStyle,
+            deliver_corpus,
+            deliver_portfolio,
+            draw_composition_ring,
+            draw_waterfall,
+            render_agent_prompt,
+        )
+        # 1. Standardized prompt generator (autonomous figure count by default + optional fixed count + surgical)
+        p_full = render_agent_prompt(paper_id="demo_paper", src_dir="./tex", exp_dir="./exp", out_dir="./out", card="glacier_teal")
+        self.assertIn("SkillEXPFig v9.3", p_full)
+        self.assertIn("figctl.py deliver", p_full)
+        self.assertIn("glacier_teal", p_full)
+        self.assertIn("Autonomously determine", p_full)
+        self.assertNotIn("6-figure", p_full)
+        p_fixed = render_agent_prompt(paper_id="demo_paper", n_figures=4)
+        self.assertIn("4-figure", p_fixed)
+        p_surg = render_agent_prompt(
+            mode="surgical", paper_id="demo_paper", out_dir="./out",
+            old_stem="fig3_forest", new_stem="fig3_ridgeline", target_arch="ridgeline",
+        )
+        self.assertIn("fig3_forest", p_surg)
+        self.assertIn("fig3_ridgeline", p_surg)
+
+        # 2. One-shot deliver_portfolio + deliver_corpus (captions, latex_figures_block, contact_sheet, zip)
+        with tempfile.TemporaryDirectory() as tmp:
+            pdir = Path(tmp) / "demo_paper"
+            figs_d, caps_d, chk_d = pdir / "figures", pdir / "captions", pdir / "checks"
+            figs_d.mkdir(parents=True)
+            caps_d.mkdir(parents=True)
+            chk_d.mkdir(parents=True)
+
+            st = PaperStyle.academic(theme="glacier_teal", width_in=160.0 / 25.4, aspect="2:1", surface="auto")
+            res1 = draw_waterfall(
+                [{"label": "Base", "value": 60.0, "total": True}, {"label": "+ Ours", "delta": 8.5}, {"label": "Final", "total": True}],
+                st, aspect="2:1", x_label="Score (%)",
+            )
+            cap1 = FigureCaption(
+                figure="fig1_bridge", label="fig:bridge",
+                title="Cumulative accuracy bridge from baseline to final method",
+                caption="Horizontal waterfall showing Base 60.0% rising by +8.5 pp to Final 68.5% on held-out evaluation.",
+                title_zh="基线到最终方法的累积精度瀑布图", caption_zh="展示从 60.0% 提升 +8.5 pp 至 68.5% 的累积贡献。",
+            )
+            res1.export(figs_d / "fig1_bridge", dpi=120, caption=cap1, captions_dir=caps_d)
+            plt.close(res1.fig)
+
+            res2 = draw_composition_ring(
+                [{"title": "Error Share", "center_value": "100%", "parts": [{"label": "A", "value": 65}, {"label": "B", "value": 35}]}],
+                st, mode="donut", aspect="2:1",
+            )
+            cap2 = FigureCaption(
+                figure="fig2_share", label="fig:share",
+                title="Proportional decomposition of residual errors",
+                caption="Glass donut decomposition showing Category A accounts for 65% and Category B for 35% of residual errors.",
+                title_zh="残余误差占比环形分解图", caption_zh="A 类占 65%，B 类占 35%。",
+            )
+            res2.export(figs_d / "fig2_share", dpi=120, caption=cap2, captions_dir=caps_d)
+            plt.close(res2.fig)
+
+            # Lock choices & palette
+            q1 = query_compositions("demo_paper", "fig1_bridge", "perturbation_drop")
+            save_choice(record_choice(q1, "waterfall", ["references/sheets/primitives_attribution_breakdown.png"], "Cumulative step bridge"), chk_d / "composition_choices.json")
+            q2 = query_compositions("demo_paper", "fig2_share", "composition_share")
+            save_choice(record_choice(q2, "composition_ring", ["references/sheets/primitives_attribution_breakdown.png"], "Proportional share ring"), chk_d / "composition_choices.json")
+            from figkit import choose_palette, query_paper
+            qp = query_paper("demo_paper", "hero", ["Ours", "Base"], hero="Ours")
+            pal = choose_palette(qp, "glacier_teal", reason="Glacier teal tonal card")
+            (chk_d / "palette.json").write_text(json.dumps(pal, indent=2), encoding="utf-8")
+
+            zip_one = Path(tmp) / "demo_bundle.zip"
+            rep = deliver_portfolio(
+                pdir, paper_id="demo_paper", paper_title="Demo Paper Title",
+                width_mm=160.0, require_data=False, require_captions=True, zip_out=zip_one,
+            )
+            self.assertTrue(rep["ok"], rep)
+            self.assertTrue((pdir / "contact_sheet.png").is_file())
+            self.assertTrue((pdir / "figure_plan.json").is_file())
+            self.assertTrue((caps_d / "latex_figures_block.tex").is_file())
+            self.assertTrue(zip_one.is_file())
+
+            corp_zip = Path(tmp) / "corpus_all.zip"
+            prev_pdf = Path(tmp) / "quick_preview.pdf"
+            try:
+                import reportlab  # noqa: F401
+                has_rl = True
+            except ImportError:
+                has_rl = False
+            crep = deliver_corpus(
+                [pdir], max_paper_share=0.5,
+                quick_preview_pdf=prev_pdf if has_rl else None,
+                zip_out=corp_zip,
+            )
+            self.assertTrue(crep["ok"], crep)
+            self.assertTrue(corp_zip.is_file())
+            if has_rl:
+                self.assertTrue(prev_pdf.is_file())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
